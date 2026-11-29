@@ -7,12 +7,14 @@ import {
   createBooking,
   CreateBookingPayload,
   getBookings,
+  getWorkerCustomerDetails,
   respondToBooking,
   RespondToBookingPayload,
   reviewBooking,
   ReviewBookingPayload,
   updateBookingStatus,
   UpdateBookingStatusPayload,
+  WorkerCustomerDetails,
 } from "./bookingServices";
 
 type ApiAuthState = { apiAuth?: { token?: string | null } };
@@ -42,6 +44,26 @@ export const fetchBookings = createAsyncThunk<
     return rejectWithValue(rejectMessage(error, "Unable to load bookings"));
   }
 });
+
+export const fetchWorkerCustomerDetails = createAsyncThunk<
+  WorkerCustomerDetails,
+  string,
+  { rejectValue: string }
+>(
+  "bookings/fetchWorkerCustomerDetails",
+  async (customerId, { getState, rejectWithValue }) => {
+    try {
+      return await getWorkerCustomerDetails(
+        await requireToken(getState),
+        customerId,
+      );
+    } catch (error) {
+      return rejectWithValue(
+        rejectMessage(error, "Unable to load customer details"),
+      );
+    }
+  },
+);
 
 export const submitBooking = createAsyncThunk<
   Booking,

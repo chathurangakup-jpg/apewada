@@ -5,6 +5,7 @@ import {
   selectWorkerDetailsError,
   selectWorkerDetailsLoading,
 } from "@/app/store/home/homeSelector";
+import type { WorkerBookedSlot } from "@/app/store/home/homeServices";
 import { fetchWorkerById } from "@/app/store/home/homeThunk";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { selectCurrentUser } from "@/app/store/profile/profileSelector";
@@ -13,7 +14,8 @@ import WorkerBookingRequests from "@/components/WorkerBookingRequests";
 import WorkerRatingModal from "@/components/WorkerRatingModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { Calendar } from "react-native-calendars";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -27,6 +29,27 @@ import {
   View,
 } from "react-native";
 import { Card, Chip, Divider } from "react-native-paper";
+
+function getLocalDateString(date: Date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function formatSlotTime(value: string | null) {
+  return value ? value.slice(0, 5) : null;
+}
+
+function formatCalendarDate(value: string) {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+}
+
+function getTimeSlotsForDate(slots: WorkerBookedSlot[], date: string) {
+  return slots.filter((slot) => slot.date === date);
+}
 
 export default function WorkerDetailsScreen() {
   const router = useRouter();
@@ -52,6 +75,36 @@ export default function WorkerDetailsScreen() {
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [ratingsVisible, setRatingsVisible] = useState(false);
+  const [selectedBookingDate, setSelectedBookingDate] = useState(() =>
+    getLocalDateString(new Date()),
+  );
+  const markedBookingDates = useMemo(() => {
+    const slots = worker?.bookedSlots ?? [];
+    const marks: Record<
+      string,
+      { marked: boolean; dotColor: string }
+    > = {};
+    slots.forEach((slot) => {
+      const alreadyMarkedFullyBooked =
+        marks[slot.date]?.dotColor === "#EF4444";
+      marks[slot.date] = {
+        marked: true,
+        dotColor:
+          slot.isFullyBooked || alreadyMarkedFullyBooked
+            ? "#EF4444"
+            : "#FF6B35",
+      };
+    });
+
+    return {
+      ...marks,
+      [selectedBookingDate]: {
+        ...marks[selectedBookingDate],
+        selected: true,
+        selectedColor: "#FF6B35",
+      },
+    };
+  }, [selectedBookingDate, worker?.bookedSlots]);
 
   useEffect(() => {
     if (workerId && !worker && !isLoading && !error) {
@@ -100,6 +153,7 @@ export default function WorkerDetailsScreen() {
       params: {
         participantId,
         participantName: worker.user?.name || worker.name,
+        workerId: worker.id,
       },
     });
   };
@@ -115,6 +169,11 @@ export default function WorkerDetailsScreen() {
   };
 
   const workerServices = worker.services ?? [];
+  const bookedSlots = worker.bookedSlots ?? [];
+  const selectedDateSlots = getTimeSlotsForDate(
+    bookedSlots,
+    selectedBookingDate,
+  );
   const workerExperiences = worker.experiences ?? [];
   const workerEducation = worker.education ?? [];
   const workerPortfolio = worker.portfolio ?? [];
@@ -236,6 +295,81 @@ export default function WorkerDetailsScreen() {
           onClose={() => setRatingsVisible(false)}
         />
       </View>
+
+      {bookedSlots.length > 0 && (
+        <Card style={styles.infoCard}>
+          <Card.Content>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="calendar-outline" size={22} color="#FF6B35" />
+              <Text style={styles.sectionTitle}>Booked dates</Text>
+            </View>
+            <Calendar
+              markedDates={markedBookingDates}
+              onDayPress={(day) => setSelectedBookingDate(day.dateString)}
+              theme={{
+                calendarBackground: "#FFFFFF",
+                selectedDayBackgroundColor: "#FF6B35",
+                todayTextColor: "#FF6B35",
+                arrowColor: "#FF6B35",
+                monthTextColor: "#1F2937",
+                textDayFontWeight: "500",
+                textMonthFontWeight: "700",
+              }}
+            />
+            <View style={styles.calendarLegend}>
+              <View style={styles.calendarLegendItem}>
+                <View
+                  style={[
+                    styles.calendarLegendDot,
+                    styles.calendarAvailableDot,
+                  ]}
+                />
+                <Text style={styles.serviceDescription}>Time slots booked</Text>
+              </View>
+              <View style={styles.calendarLegendItem}>
+                <View
+                  style={[
+                    styles.calendarLegendDot,
+                    styles.calendarFullDot,
+                  ]}
+                />
+                <Text style={styles.serviceDescription}>Fully booked</Text>
+              </View>
+            </View>
+            <View style={styles.selectedDateSlots}>
+              <Text style={styles.serviceName}>
+                {formatCalendarDate(selectedBookingDate)}
+              </Text>
+              {selectedDateSlots.length === 0 ? (
+                <Text style={styles.serviceDescription}>
+                  No booked slots on this date.
+                </Text>
+              ) : (
+                selectedDateSlots.map((slot) => (
+                  <View key={slot.id} style={styles.bookedSlot}>
+                    <Ionicons
+                      name={
+                        slot.isFullyBooked
+                          ? "close-circle-outline"
+                          : "time-outline"
+                      }
+                      size={18}
+                      color={slot.isFullyBooked ? "#EF4444" : "#FF6B35"}
+                    />
+                    <Text style={styles.serviceDescription}>
+                      {slot.isFullyBooked
+                        ? "Fully booked"
+                        : `${formatSlotTime(slot.startTime) ?? "—"} - ${
+                            formatSlotTime(slot.endTime) ?? "—"
+                          }`}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          </Card.Content>
+        </Card>
+      )}
 
       <Card style={styles.infoCard}>
         <Card.Content>
@@ -741,6 +875,40 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "600",
     color: "#1F2937",
+  },
+  calendarLegend: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 16,
+    marginTop: 12,
+  },
+  calendarLegendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  calendarLegendDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+  },
+  calendarAvailableDot: {
+    backgroundColor: "#FF6B35",
+  },
+  calendarFullDot: {
+    backgroundColor: "#EF4444",
+  },
+  selectedDateSlots: {
+    gap: 8,
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#E5E7EB",
+  },
+  bookedSlot: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   description: {
     fontSize: 14,

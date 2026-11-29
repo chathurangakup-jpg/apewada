@@ -137,17 +137,14 @@ export default function PublicHomeScreen() {
         job.customerId === authenticatedUser?.id,
     );
 
-    if (!isCustomer) {
-      return publicJobs;
-    }
-
-    const customerJobIds = new Set(
-      customerPostedJobs.map((job) => job.id),
+    const combinedJobs = isCustomer
+      ? [...customerPostedJobs, ...publicJobs]
+      : publicJobs;
+    const uniqueJobs = new Map(
+      combinedJobs.map((job) => [String(job.id), job]),
     );
-    return [
-      ...customerPostedJobs,
-      ...publicJobs.filter((job) => !customerJobIds.has(job.id)),
-    ];
+
+    return [...uniqueJobs.values()];
   }, [authenticatedUser?.id, customerPostedJobs, isCustomer, recentJobs]);
 
   const filteredJobs = useMemo(

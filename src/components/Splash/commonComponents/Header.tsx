@@ -58,7 +58,14 @@ export default function Header({
         </View>
 
         {/* Right */}
-        <View style={styles.sideContainer}>{rightComponent}</View>
+        <View
+          style={[
+            styles.sideContainer,
+            rightComponent ? styles.rightSideContainer : undefined,
+          ]}
+        >
+          {rightComponent}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -84,6 +91,9 @@ const styles = StyleSheet.create({
     height: 56,
     alignItems: "center",
     justifyContent: "center",
+  },
+  rightSideContainer: {
+    width: 92,
   },
 
   backButton: {

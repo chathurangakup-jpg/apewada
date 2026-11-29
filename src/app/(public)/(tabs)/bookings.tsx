@@ -7,21 +7,26 @@ import {
   selectBookingsLoading,
   selectWorkerBookings,
 } from "@/app/store/bookings/bookingSelector";
+import type { WorkerCustomerDetails } from "@/app/store/bookings/bookingServices";
 import { clearBookingNotification } from "@/app/store/bookings/bookingSlice";
 import {
   cancelExistingBooking,
   changeBookingStatus,
   fetchBookings,
+  fetchWorkerCustomerDetails,
   respondBooking,
   submitBookingReview,
 } from "@/app/store/bookings/bookingThunk";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { selectCurrentUser } from "@/app/store/profile/profileSelector";
+import Header from "@/components/Splash/commonComponents/Header";
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   RefreshControl,
   ScrollView,
@@ -33,6 +38,7 @@ import {
 } from "react-native";
 
 export default function BookingsScreen() {
+  const router = useRouter();
   const dispatch = useAppDispatch();
   const profileUser = useAppSelector(selectCurrentUser);
   const apiAuthUser = useAppSelector(selectApiAuthUser);
@@ -57,6 +63,16 @@ export default function BookingsScreen() {
   const [cancellationBookingId, setCancellationBookingId] = useState<
     string | null
   >(null);
+  const [customerDetails, setCustomerDetails] =
+    useState<WorkerCustomerDetails | null>(null);
+  const [customerDetailsId, setCustomerDetailsId] = useState<string | null>(
+    null,
+  );
+  const [customerDetailsLoading, setCustomerDetailsLoading] = useState(false);
+  const [customerDetailsError, setCustomerDetailsError] = useState<
+    string | null
+  >(null);
+  const customerDetailsRequestId = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
   const [cancellationReason, setCancellationReason] = useState("");
   const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
@@ -98,6 +114,63 @@ export default function BookingsScreen() {
     setReviewBookingId(null);
     setRating("5");
     setComment("");
+  };
+
+  const loadCustomerDetails = async (customerId: string) => {
+    const requestId = ++customerDetailsRequestId.current;
+    setCustomerDetailsId(customerId);
+    setCustomerDetails(null);
+    setCustomerDetailsError(null);
+    setCustomerDetailsLoading(true);
+
+    try {
+      const details = await dispatch(
+        fetchWorkerCustomerDetails(customerId),
+      ).unwrap();
+      if (requestId === customerDetailsRequestId.current) {
+        setCustomerDetails(details);
+      }
+    } catch (detailsError) {
+      if (requestId === customerDetailsRequestId.current) {
+        setCustomerDetailsError(
+          typeof detailsError === "string"
+            ? detailsError
+            : "Unable to load customer details.",
+        );
+      }
+    } finally {
+      if (requestId === customerDetailsRequestId.current) {
+        setCustomerDetailsLoading(false);
+      }
+    }
+  };
+
+  const closeCustomerDetails = () => {
+    customerDetailsRequestId.current += 1;
+    setCustomerDetailsId(null);
+    setCustomerDetails(null);
+    setCustomerDetailsError(null);
+    setCustomerDetailsLoading(false);
+  };
+
+  const startCustomerChat = () => {
+    if (!customerDetails) return;
+
+    const participantId =
+      customerDetails.user?.id ??
+      customerDetails.account?.id ??
+      customerDetails.id;
+    const participantName =
+      customerDetails.user?.name ??
+      customerDetails.account?.name ??
+      customerDetails.name ??
+      "Customer";
+
+    closeCustomerDetails();
+    router.push({
+      pathname: "/(public)/(tabs)/chat",
+      params: { participantId, participantName },
+    });
   };
 
   const submitReview = async () => {
@@ -154,19 +227,20 @@ export default function BookingsScreen() {
   };
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => void onRefresh()}
-          tintColor="#FF6B35"
-          colors={["#FF6B35"]}
-        />
-      }
-    >
-      <Text style={styles.title}>Bookings</Text>
-      {!role && (
+    <View style={styles.screen}>
+      <Header title="Bookings" showBackButton={false} />
+      <ScrollView
+        contentContainerStyle={styles.container}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor="#FF6B35"
+            colors={["#FF6B35"]}
+          />
+        }
+        >
+        {!role && (
         <Text style={styles.empty}>
           Booking requests are available for customer and worker accounts.
         </Text>
@@ -178,6 +252,7 @@ export default function BookingsScreen() {
         <Text style={styles.empty}>No booking requests yet.</Text>
       ) : (
         visibleBookings.map((booking) => {
+          const customerId = booking.customerId ?? booking.customer?.id;
           const isPending = ["PENDING", "PENDING_CONFIRMATION"].includes(
             booking.status.toUpperCase(),
           );
@@ -186,11 +261,43 @@ export default function BookingsScreen() {
           );
           return (
             <View key={booking.id} style={styles.card}>
-              <Text style={styles.cardTitle}>
-                {role === "WORKER"
-                  ? booking.customer?.name || "Customer"
-                  : booking.worker?.name || "Worker"}
-              </Text>
+              {role === "WORKER" ? (
+                <View style={styles.bookingPerson}>
+                  <Image
+                    source={{
+                      uri: `https://i.pravatar.cc/100?u=${encodeURIComponent(
+                        customerId ?? booking.id,
+                      )}`,
+                    }}
+                    style={styles.bookingAvatar}
+                  />
+                  <Text style={styles.cardTitle}>
+                    {booking.customer?.name ||
+                      booking.customerName ||
+                      "Customer"}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.cardTitle}>
+                  {booking.worker?.name || booking.workerName || "Worker"}
+                </Text>
+              )}
+              {role === "WORKER" && customerId && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.customerDetailsButton}
+                  onPress={() => void loadCustomerDetails(customerId)}
+                >
+                  <Ionicons
+                    name="person-circle-outline"
+                    size={18}
+                    color="#FF6B35"
+                  />
+                  <Text style={styles.customerDetailsButtonText}>
+                    View customer details
+                  </Text>
+                </TouchableOpacity>
+              )}
               {role === "WORKER" && booking.customer?.phone && (
                 <Text style={styles.detail}>
                   Phone: {booking.customer.phone}
@@ -203,6 +310,11 @@ export default function BookingsScreen() {
               )}
               {booking.jobTitle && (
                 <Text style={styles.detail}>Job: {booking.jobTitle}</Text>
+              )}
+              {role === "WORKER" && booking.description?.trim() && (
+                <Text style={styles.detail}>
+                  Description: {booking.description}
+                </Text>
               )}
               <Text style={styles.detail}>Status: {booking.status}</Text>
               <Text style={styles.detail}>
@@ -295,7 +407,8 @@ export default function BookingsScreen() {
                   </TouchableOpacity>
                 )}
               {role === "CUSTOMER" &&
-                booking.status.toUpperCase() === "COMPLETED" && (
+                booking.status.toUpperCase() === "COMPLETED" &&
+                booking.reviewStatus !== true && (
                   <TouchableOpacity
                     style={styles.primaryButton}
                     onPress={() => {
@@ -311,6 +424,144 @@ export default function BookingsScreen() {
           );
         })
       )}
+      <Modal
+        visible={customerDetailsId !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={closeCustomerDetails}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.customerModalCard}>
+            <View style={styles.customerModalHeader}>
+              <Text style={styles.cardTitle}>Customer details</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Close customer details"
+                onPress={closeCustomerDetails}
+                style={styles.closeButton}
+              >
+                <Ionicons name="close" size={22} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+            {customerDetailsLoading ? (
+              <ActivityIndicator size="large" color="#FF6B35" />
+            ) : customerDetailsError ? (
+              <View style={styles.customerDetailsError}>
+                <Text style={styles.error}>{customerDetailsError}</Text>
+                {customerDetailsId && (
+                  <TouchableOpacity
+                    style={styles.primaryButton}
+                    onPress={() =>
+                      void loadCustomerDetails(customerDetailsId)
+                    }
+                  >
+                    <Text style={styles.primaryText}>Retry</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ) : customerDetails ? (
+              <ScrollView
+                style={styles.customerDetailsScroll}
+                contentContainerStyle={styles.customerDetailsContent}
+                showsVerticalScrollIndicator
+              >
+                <View style={styles.customerInfoSection}>
+                  <Text style={styles.sectionTitle}>
+                    {customerDetails.user?.name ||
+                      customerDetails.account?.name ||
+                      customerDetails.name ||
+                      "Customer"}
+                  </Text>
+                  {(customerDetails.user?.phone ??
+                    customerDetails.account?.phone ??
+                    customerDetails.phone) && (
+                    <Text style={styles.detail}>
+                      Phone:{" "}
+                      {customerDetails.user?.phone ??
+                        customerDetails.account?.phone ??
+                        customerDetails.phone}
+                    </Text>
+                  )}
+                  {(customerDetails.user?.email ??
+                    customerDetails.account?.email ??
+                    customerDetails.email) && (
+                    <Text style={styles.detail}>
+                      Email:{" "}
+                      {customerDetails.user?.email ??
+                        customerDetails.account?.email ??
+                        customerDetails.email}
+                    </Text>
+                  )}
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.chatCustomerButton}
+                  onPress={startCustomerChat}
+                >
+                  <Ionicons
+                    name="chatbubble-outline"
+                    size={18}
+                    color="#FFFFFF"
+                  />
+                  <Text style={styles.primaryText}>Chat with customer</Text>
+                </TouchableOpacity>
+                <View style={styles.customerInfoSection}>
+                  <Text style={styles.sectionTitle}>Address</Text>
+                  <Text style={styles.detail}>
+                    {[
+                      customerDetails.profile?.address ??
+                        customerDetails.customerProfile?.address ??
+                        customerDetails.address,
+                      customerDetails.profile?.venue ??
+                        customerDetails.customerProfile?.venue ??
+                        customerDetails.venue,
+                      customerDetails.profile?.city ??
+                        customerDetails.customerProfile?.city ??
+                        customerDetails.city,
+                      customerDetails.profile?.district ??
+                        customerDetails.customerProfile?.district ??
+                        customerDetails.district,
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "Address not provided"}
+                  </Text>
+                </View>
+                <View style={styles.customerInfoSection}>
+                  <Text style={styles.sectionTitle}>Booking history</Text>
+                  {customerDetails.bookingRequests?.length ? (
+                    customerDetails.bookingRequests.map((booking) => (
+                      <View key={booking.id} style={styles.customerBooking}>
+                        <Text style={styles.cardTitle}>
+                          {booking.jobTitle || "General booking"}
+                        </Text>
+                        <Text style={styles.detail}>
+                          Status: {booking.status}
+                        </Text>
+                        <Text style={styles.detail}>
+                          Date: {formatBookingDate(booking.scheduledDate)}
+                        </Text>
+                        <Text style={styles.detail}>
+                          Time: {formatBookingTime(booking.startTime)} -{" "}
+                          {formatBookingTime(booking.endTime)}
+                        </Text>
+                        {booking.description?.trim() && (
+                          <Text style={styles.detail}>
+                            Description: {booking.description}
+                          </Text>
+                        )}
+                      </View>
+                    ))
+                  ) : (
+                    <Text style={styles.detail}>
+                      No booking history available.
+                    </Text>
+                  )}
+                </View>
+              </ScrollView>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
       <Modal
         visible={reviewBookingId !== null}
         transparent
@@ -427,11 +678,13 @@ export default function BookingsScreen() {
           </View>
         </View>
       </Modal>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "#F8FAFC" },
   container: { padding: 16, gap: 12, backgroundColor: "#F8FAFC", flexGrow: 1 },
   title: { fontSize: 26, fontWeight: "700", color: "#111827" },
   card: {
@@ -443,6 +696,19 @@ const styles = StyleSheet.create({
     borderColor: "#E5E7EB",
   },
   cardTitle: { fontSize: 17, fontWeight: "700", color: "#111827" },
+  bookingPerson: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 4,
+  },
+  bookingAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#FFF5F0",
+  },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: "#1F2937" },
   detail: { color: "#4B5563" },
   ratingPicker: {
     flexDirection: "row",
@@ -476,6 +742,63 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
+  },
+  customerModalCard: {
+    maxHeight: "85%",
+    padding: 20,
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+  },
+  customerModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  closeButton: {
+    padding: 4,
+  },
+  customerDetailsScroll: {
+    flexGrow: 0,
+  },
+  customerDetailsContent: {
+    gap: 16,
+    paddingBottom: 4,
+  },
+  customerInfoSection: {
+    gap: 6,
+  },
+  customerBooking: {
+    gap: 5,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#E5E7EB",
+  },
+  customerDetailsButton: {
+    alignSelf: "flex-start",
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+    paddingVertical: 4,
+  },
+  customerDetailsButtonText: {
+    color: "#FF6B35",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  chatCustomerButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#FF6B35",
+  },
+  customerDetailsError: {
+    alignItems: "center",
+    gap: 12,
   },
   primaryButton: {
     minHeight: 44,

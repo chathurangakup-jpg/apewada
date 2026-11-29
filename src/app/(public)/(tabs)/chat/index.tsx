@@ -51,21 +51,25 @@ export default function ChatScreen() {
     participantName: participantNameParam,
     jobId: jobParam,
     conversationId: conversationIdParam,
+    workerId: workerIdParam,
   } = useLocalSearchParams<{
     participantId?: string | string[];
     participantName?: string | string[];
     jobId?: string | string[];
     conversationId?: string | string[];
+    workerId?: string | string[];
   }>();
   const participantId = getSingleParam(participantParam);
   const participantName = getSingleParam(participantNameParam);
   const jobId = getSingleParam(jobParam);
   const conversationId = getSingleParam(conversationIdParam);
+  const workerId = getSingleParam(workerIdParam);
   const router = useRouter();
   const dispatch = useAppDispatch();
   const apiAuthUser = useAppSelector(selectApiAuthUser);
   const profileUser = useAppSelector(selectCurrentUser);
   const currentUserId = (profileUser ?? apiAuthUser)?.id;
+  const currentUserRole = (profileUser ?? apiAuthUser)?.role.toUpperCase();
   const conversation = useAppSelector(selectCurrentConversation);
   const conversations = useAppSelector(selectConversations);
   const messages = useAppSelector(selectConversationMessages);
@@ -78,6 +82,23 @@ export default function ChatScreen() {
   const messageListRef = useRef<FlatList<ConversationMessage>>(null);
   const scrolledConversationId = useRef<string | null>(null);
   const isConversationList = !participantId && !conversationId;
+  const activeConversation =
+    conversationId && conversation?.id !== conversationId
+      ? null
+      : conversation;
+  const chatWorkerId =
+    currentUserRole === "CUSTOMER"
+      ? (workerId ??
+        activeConversation?.workerId ??
+        (activeConversation?.participantRole?.toUpperCase() === "WORKER"
+          ? activeConversation.participantId
+          : undefined))
+      : undefined;
+  const chatWorkerName =
+    participantName ??
+    (activeConversation?.participantRole?.toUpperCase() === "WORKER"
+      ? activeConversation.participantName
+      : undefined);
 
   const refreshMessages = useCallback(
     async (conversationId: string) => {
@@ -190,12 +211,32 @@ export default function ChatScreen() {
   const handleOpenConversation = (nextConversation: {
     id: string;
     participantName?: string;
+    participantId?: string;
+    workerId?: string;
+    customerId?: string;
   }) => {
     router.push({
       pathname: "/(public)/(tabs)/chat",
       params: {
         conversationId: nextConversation.id,
         participantName: nextConversation.participantName,
+        participantId: nextConversation.participantId,
+        workerId:
+          currentUserRole === "CUSTOMER"
+            ? nextConversation.workerId
+            : undefined,
+      },
+    });
+  };
+
+  const handleHireFromChat = () => {
+    if (!chatWorkerId) return;
+
+    router.push({
+      pathname: "/(public)/(tabs)/home/booking-request",
+      params: {
+        workerId: chatWorkerId,
+        workerName: chatWorkerName ?? "Worker",
       },
     });
   };
@@ -411,6 +452,19 @@ export default function ChatScreen() {
           </View>
         </>
       )}
+      {!isConversationList &&
+        currentUserRole === "CUSTOMER" &&
+        chatWorkerId && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Hire this worker"
+            onPress={handleHireFromChat}
+            style={styles.hireNowButton}
+          >
+            <Ionicons name="briefcase-outline" size={18} color="#FFFFFF" />
+            <Text style={styles.hireNowText}>Hire Now</Text>
+          </TouchableOpacity>
+        )}
     </KeyboardAvoidingView>
   );
 }
@@ -457,6 +511,29 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 14,
     fontWeight: "600",
+  },
+  hireNowButton: {
+    position: "absolute",
+    right: 20,
+    bottom: 78,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: 28,
+    backgroundColor: "#FF6B35",
+    elevation: 6,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+  },
+  hireNowText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
   },
   inlineError: {
     paddingHorizontal: 16,

@@ -8,6 +8,33 @@ export interface BookingPerson {
   avatarPath?: string | null;
 }
 
+export interface WorkerCustomerDetails {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  avatarPath?: string | null;
+  user?: BookingPerson | null;
+  account?: BookingPerson | null;
+  address?: string | null;
+  district?: string | null;
+  city?: string | null;
+  venue?: string | null;
+  profile?: {
+    address?: string | null;
+    district?: string | null;
+    city?: string | null;
+    venue?: string | null;
+  } | null;
+  customerProfile?: {
+    address?: string | null;
+    district?: string | null;
+    city?: string | null;
+    venue?: string | null;
+  } | null;
+  bookingRequests?: Booking[];
+}
+
 export interface Booking {
   id: string;
   customerId?: string;
@@ -16,7 +43,9 @@ export interface Booking {
   scheduledDate?: string;
   startTime?: string | null;
   endTime?: string | null;
+  description?: string | null;
   status: string;
+  reviewStatus?: boolean;
   confirmedAt?: string | null;
   cancellationReason?: string | null;
   jobTitle?: string | null;
@@ -36,6 +65,7 @@ export interface CreateBookingPayload {
   scheduledDate: string;
   startTime?: string;
   endTime?: string;
+  description: string;
   jobId?: string;
 }
 
@@ -149,6 +179,21 @@ export async function getBookings(
       avatarPath: booking.workerAvatarPath,
     },
   }));
+}
+
+export async function getWorkerCustomerDetails(
+  token: string,
+  customerId: string,
+): Promise<WorkerCustomerDetails> {
+  const data = await request<{ customer?: WorkerCustomerDetails }>(
+    token,
+    `/api/worker/customers/${encodeURIComponent(customerId)}`,
+    "GET",
+  );
+  if (!data.customer) {
+    throw new Error("The customer response did not include customer details.");
+  }
+  return data.customer;
 }
 
 export async function createBooking(

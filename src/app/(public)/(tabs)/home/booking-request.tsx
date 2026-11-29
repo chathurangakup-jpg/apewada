@@ -60,7 +60,22 @@ export default function BookingRequestScreen() {
   const [scheduledDate, setScheduledDate] = useState(getTodayDateString);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("11:00");
+  const [description, setDescription] = useState("");
+  const [selectedTimeHalf, setSelectedTimeHalf] = useState<
+    "morning" | "evening" | null
+  >(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const selectTimeHalf = (half: "morning" | "evening") => {
+    setSelectedTimeHalf(half);
+    if (half === "morning") {
+      setStartTime("08:00");
+      setEndTime("12:00");
+    } else {
+      setStartTime("13:00");
+      setEndTime("17:00");
+    }
+  };
 
   const sendRequest = async () => {
     if (!workerId) {
@@ -80,6 +95,10 @@ export default function BookingRequestScreen() {
       setValidationError("End time must be later than start time.");
       return;
     }
+    if (!description.trim()) {
+      setValidationError("Describe the work you need done.");
+      return;
+    }
 
     setValidationError(null);
     try {
@@ -90,6 +109,7 @@ export default function BookingRequestScreen() {
           scheduledDate,
           startTime,
           endTime,
+          description: description.trim(),
         }),
       ).unwrap();
       Alert.alert(
@@ -141,12 +161,71 @@ export default function BookingRequestScreen() {
               minimumDate={getStartOfToday()}
             />
 
+            <Text style={styles.label}>Preferred time</Text>
+            <View style={styles.timeHalfOptions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedTimeHalf === "morning" }}
+                style={[
+                  styles.timeHalfOption,
+                  selectedTimeHalf === "morning" && styles.timeHalfOptionSelected,
+                ]}
+                onPress={() => selectTimeHalf("morning")}
+              >
+                <Ionicons
+                  name="sunny-outline"
+                  size={20}
+                  color={selectedTimeHalf === "morning" ? "#FF6B35" : "#6B7280"}
+                />
+                <View style={styles.timeHalfText}>
+                  <Text style={styles.timeHalfTitle}>Morning half</Text>
+                  <Text style={styles.timeHalfHours}>8:00 AM - 12:00 PM</Text>
+                </View>
+                {selectedTimeHalf === "morning" && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color="#FF6B35"
+                  />
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedTimeHalf === "evening" }}
+                style={[
+                  styles.timeHalfOption,
+                  selectedTimeHalf === "evening" && styles.timeHalfOptionSelected,
+                ]}
+                onPress={() => selectTimeHalf("evening")}
+              >
+                <Ionicons
+                  name="partly-sunny-outline"
+                  size={20}
+                  color={selectedTimeHalf === "evening" ? "#FF6B35" : "#6B7280"}
+                />
+                <View style={styles.timeHalfText}>
+                  <Text style={styles.timeHalfTitle}>Evening half</Text>
+                  <Text style={styles.timeHalfHours}>1:00 PM - 5:00 PM</Text>
+                </View>
+                {selectedTimeHalf === "evening" && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color="#FF6B35"
+                  />
+                )}
+              </TouchableOpacity>
+            </View>
+
             <Text style={styles.label}>Start time (24-hour HH:MM)</Text>
             <TextInput
               accessibilityLabel="Start time"
               style={styles.input}
               value={startTime}
-              onChangeText={setStartTime}
+              onChangeText={(value) => {
+                setSelectedTimeHalf(null);
+                setStartTime(value);
+              }}
               placeholder="09:00"
               placeholderTextColor="#9CA3AF"
               keyboardType="numbers-and-punctuation"
@@ -158,11 +237,27 @@ export default function BookingRequestScreen() {
               accessibilityLabel="End time"
               style={styles.input}
               value={endTime}
-              onChangeText={setEndTime}
+              onChangeText={(value) => {
+                setSelectedTimeHalf(null);
+                setEndTime(value);
+              }}
               placeholder="11:00"
               placeholderTextColor="#9CA3AF"
               keyboardType="numbers-and-punctuation"
               maxLength={5}
+            />
+
+            <Text style={styles.label}>Booking description</Text>
+            <TextInput
+              accessibilityLabel="Booking description"
+              style={[styles.input, styles.descriptionInput]}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Describe the work you need done"
+              placeholderTextColor="#9CA3AF"
+              multiline
+              textAlignVertical="top"
+              maxLength={1000}
             />
 
             {(validationError || requestError) && (
@@ -255,6 +350,42 @@ const styles = StyleSheet.create({
     fontSize: 15,
     height: 48,
     paddingHorizontal: 12,
+  },
+  descriptionInput: {
+    height: 110,
+    paddingTop: 12,
+  },
+  timeHalfOptions: {
+    gap: 8,
+  },
+  timeHalfOption: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#D1D5DB",
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 10,
+    minHeight: 62,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  timeHalfOptionSelected: {
+    backgroundColor: "#FFF7F2",
+    borderColor: "#FF6B35",
+  },
+  timeHalfText: {
+    flex: 1,
+    gap: 2,
+  },
+  timeHalfTitle: {
+    color: "#1F2937",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  timeHalfHours: {
+    color: "#6B7280",
+    fontSize: 12,
   },
   errorText: {
     color: "#B91C1C",

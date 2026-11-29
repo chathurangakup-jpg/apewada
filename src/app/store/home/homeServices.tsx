@@ -9,6 +9,14 @@ export interface HomeCategory {
   icon: string;
 }
 
+export interface WorkerBookedSlot {
+  id: string;
+  date: string;
+  startTime: string | null;
+  endTime: string | null;
+  isFullyBooked: boolean;
+}
+
 export interface HomeWorker {
   id: string;
   name: string;
@@ -83,6 +91,7 @@ export interface HomeWorker {
   };
   certifications?: string[];
   bookingRequests?: Booking[];
+  bookedSlots?: WorkerBookedSlot[];
   reviews?: WorkerReview[];
 }
 export interface HomeJob {
@@ -236,6 +245,33 @@ function normalizeWorkerReviews(value: unknown): WorkerReview[] {
         rating,
         comment: getString(item.comment) ?? "",
         createdAt: getString(item.createdAt) ?? "",
+      },
+    ];
+  });
+}
+
+function normalizeBookedSlots(value: unknown): WorkerBookedSlot[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((item) => {
+    if (!isRecord(item)) return [];
+    const rawId = item.id;
+    const date = getString(item.date);
+    if (
+      (typeof rawId !== "string" && typeof rawId !== "number") ||
+      !date
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        id: String(rawId),
+        date: date.slice(0, 10),
+        startTime: getString(item.start_time, item.startTime) ?? null,
+        endTime: getString(item.end_time, item.endTime) ?? null,
+        isFullyBooked:
+          item.is_fully_booked === true || item.isFullyBooked === true,
       },
     ];
   });
@@ -601,6 +637,7 @@ function normalizeWorker(value: unknown): HomeWorker {
         typeof certification === "string",
     ),
     bookingRequests: normalizeBookingRequests(value.bookingRequests),
+    bookedSlots: normalizeBookedSlots(value.booked_slots ?? value.bookedSlots),
     reviews: normalizeWorkerReviews(value.reviews),
   };
 }
