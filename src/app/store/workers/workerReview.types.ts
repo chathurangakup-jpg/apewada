@@ -5,5 +5,6 @@ export interface WorkerReview {
   customerName: string;
   rating: number;
   comment: string;
+  bookingDescription?: string;
   createdAt: string;
 }

@@ -88,6 +88,10 @@ export interface ReviewBookingPayload {
   comment?: string;
 }
 
+export interface BookingReviewResult {
+  bookingId: string;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -244,15 +248,21 @@ export async function updateBookingStatus(
 export async function reviewBooking(
   token: string,
   { bookingId, rating, comment }: ReviewBookingPayload,
-): Promise<Booking> {
-  const data = await request<{ booking?: Booking }>(
+): Promise<BookingReviewResult> {
+  const data = await request<{
+    review?: { bookingId?: string };
+    booking?: Booking;
+  }>(
     token,
     `/api/customer/bookings/${encodeURIComponent(bookingId)}/review`,
     "POST",
     { rating, ...(comment ? { comment } : {}) },
   );
-  if (!data.booking) throw new Error("The response did not include a booking.");
-  return data.booking;
+  const reviewedBookingId = data.review?.bookingId ?? data.booking?.id;
+  if (!reviewedBookingId) {
+    throw new Error("The review response did not include a booking ID.");
+  }
+  return { bookingId: reviewedBookingId };
 }
 
 export async function cancelBooking(

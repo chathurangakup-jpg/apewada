@@ -95,7 +95,20 @@ export default function WorkerRatingModal({
                     ))}
                   </View>
                   {!!review.comment && (
-                    <Text style={styles.comment}>{review.comment}</Text>
+                    <Text style={styles.reviewMessage}>{review.comment}</Text>
+                  )}
+                  {!!review.comment && !!review.bookingDescription && (
+                    <View style={styles.separator} />
+                  )}
+                  {!!review.bookingDescription && (
+                    <View style={styles.bookingDescription}>
+                      <Text style={styles.bookingDescriptionLabel}>
+                        Booking description
+                      </Text>
+                      <Text style={styles.bookingDescriptionText}>
+                        {review.bookingDescription}
+                      </Text>
+                    </View>
                   )}
                 </View>
               ))}
@@ -199,6 +212,30 @@ const styles = StyleSheet.create({
   },
   comment: {
     fontSize: 13,
+    color: "#374151",
+  },
+  reviewMessage: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#374151",
+  },
+  bookingDescription: {
+    gap: 3,
+    marginTop: 2,
+  },
+  separator: {
+    height: 1,
+    marginVertical: 5,
+    backgroundColor: "#D1D5DB",
+  },
+  bookingDescriptionLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#6B7280",
+  },
+  bookingDescriptionText: {
+    fontSize: 13,
+    fontWeight: "700",
     color: "#374151",
   },
   empty: {

@@ -244,6 +244,7 @@ function normalizeWorkerReviews(value: unknown): WorkerReview[] {
         customerName: getString(item.customerName) ?? "Customer",
         rating,
         comment: getString(item.comment) ?? "",
+        bookingDescription: getString(item.bookingDescription),
         createdAt: getString(item.createdAt) ?? "",
       },
     ];

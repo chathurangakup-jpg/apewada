@@ -14,7 +14,6 @@ import WorkerBookingRequests from "@/components/WorkerBookingRequests";
 import WorkerRatingModal from "@/components/WorkerRatingModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Calendar } from "react-native-calendars";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -28,6 +27,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Calendar } from "react-native-calendars";
 import { Card, Chip, Divider } from "react-native-paper";
 
 function getLocalDateString(date: Date) {
@@ -82,27 +82,52 @@ export default function WorkerDetailsScreen() {
     const slots = worker?.bookedSlots ?? [];
     const marks: Record<
       string,
-      { marked: boolean; dotColor: string }
+      {
+        type: "custom";
+        selected?: boolean;
+        customStyles: {
+          container: {
+            backgroundColor: string;
+            borderWidth?: number;
+            borderColor?: string;
+          };
+          text: { color: string; fontWeight: "700" };
+        };
+      }
     > = {};
     slots.forEach((slot) => {
       const alreadyMarkedFullyBooked =
-        marks[slot.date]?.dotColor === "#EF4444";
+        marks[slot.date]?.customStyles.container.backgroundColor === "#EF4444";
+      const isFullyBooked = slot.isFullyBooked || alreadyMarkedFullyBooked;
       marks[slot.date] = {
-        marked: true,
-        dotColor:
-          slot.isFullyBooked || alreadyMarkedFullyBooked
-            ? "#EF4444"
-            : "#FF6B35",
+        type: "custom",
+        selected: slot.date === selectedBookingDate,
+        customStyles: {
+          container: {
+            backgroundColor: isFullyBooked ? "#EF4444" : "#FF6B35",
+            ...(slot.date === selectedBookingDate
+              ? { borderWidth: 2, borderColor: "#1F2937" }
+              : {}),
+          },
+          text: { color: "#FFFFFF", fontWeight: "700" },
+        },
       };
     });
 
     return {
       ...marks,
-      [selectedBookingDate]: {
-        ...marks[selectedBookingDate],
-        selected: true,
-        selectedColor: "#FF6B35",
-      },
+      ...(marks[selectedBookingDate]
+        ? {}
+        : {
+            [selectedBookingDate]: {
+              type: "custom" as const,
+              selected: true,
+              customStyles: {
+                container: { backgroundColor: "#FF6B35" },
+                text: { color: "#FFFFFF", fontWeight: "700" as const },
+              },
+            },
+          }),
     };
   }, [selectedBookingDate, worker?.bookedSlots]);
 
@@ -304,6 +329,7 @@ export default function WorkerDetailsScreen() {
               <Text style={styles.sectionTitle}>Booked dates</Text>
             </View>
             <Calendar
+              markingType="custom"
               markedDates={markedBookingDates}
               onDayPress={(day) => setSelectedBookingDate(day.dateString)}
               theme={{
@@ -320,7 +346,7 @@ export default function WorkerDetailsScreen() {
               <View style={styles.calendarLegendItem}>
                 <View
                   style={[
-                    styles.calendarLegendDot,
+                    styles.calendarLegendSwatch,
                     styles.calendarAvailableDot,
                   ]}
                 />
@@ -328,10 +354,7 @@ export default function WorkerDetailsScreen() {
               </View>
               <View style={styles.calendarLegendItem}>
                 <View
-                  style={[
-                    styles.calendarLegendDot,
-                    styles.calendarFullDot,
-                  ]}
+                  style={[styles.calendarLegendSwatch, styles.calendarFullDot]}
                 />
                 <Text style={styles.serviceDescription}>Fully booked</Text>
               </View>
@@ -887,10 +910,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
-  calendarLegendDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
+  calendarLegendSwatch: {
+    width: 14,
+    height: 14,
+    borderRadius: 4,
   },
   calendarAvailableDot: {
     backgroundColor: "#FF6B35",

@@ -62,17 +62,20 @@ export default function BookingRequestScreen() {
   const [endTime, setEndTime] = useState("11:00");
   const [description, setDescription] = useState("");
   const [selectedTimeHalf, setSelectedTimeHalf] = useState<
-    "morning" | "evening" | null
+    "morning" | "evening" | "fullDay" | null
   >(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const selectTimeHalf = (half: "morning" | "evening") => {
+  const selectTimeHalf = (half: "morning" | "evening" | "fullDay") => {
     setSelectedTimeHalf(half);
     if (half === "morning") {
       setStartTime("08:00");
       setEndTime("12:00");
-    } else {
+    } else if (half === "evening") {
       setStartTime("13:00");
+      setEndTime("17:00");
+    } else {
+      setStartTime("08:00");
       setEndTime("17:00");
     }
   };
@@ -208,6 +211,33 @@ export default function BookingRequestScreen() {
                   <Text style={styles.timeHalfHours}>1:00 PM - 5:00 PM</Text>
                 </View>
                 {selectedTimeHalf === "evening" && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color="#FF6B35"
+                  />
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedTimeHalf === "fullDay" }}
+                style={[
+                  styles.timeHalfOption,
+                  selectedTimeHalf === "fullDay" &&
+                    styles.timeHalfOptionSelected,
+                ]}
+                onPress={() => selectTimeHalf("fullDay")}
+              >
+                <Ionicons
+                  name="calendar-outline"
+                  size={20}
+                  color={selectedTimeHalf === "fullDay" ? "#FF6B35" : "#6B7280"}
+                />
+                <View style={styles.timeHalfText}>
+                  <Text style={styles.timeHalfTitle}>Full day</Text>
+                  <Text style={styles.timeHalfHours}>8:00 AM - 5:00 PM</Text>
+                </View>
+                {selectedTimeHalf === "fullDay" && (
                   <Ionicons
                     name="checkmark-circle"
                     size={20}

@@ -57,7 +57,7 @@ const bookingSlice = createSlice({
         state.error = action.payload ?? action.error.message ?? "Unable to load bookings";
       });
 
-    [submitBooking, respondBooking, changeBookingStatus, submitBookingReview, cancelExistingBooking].forEach(
+    [submitBooking, respondBooking, changeBookingStatus, cancelExistingBooking].forEach(
       (thunk) => {
         builder.addCase(thunk.pending, (state) => {
           state.isSubmitting = true;
@@ -75,6 +75,25 @@ const bookingSlice = createSlice({
         });
       },
     );
+
+    builder
+      .addCase(submitBookingReview.pending, (state) => {
+        state.isSubmitting = true;
+        state.error = null;
+      })
+      .addCase(submitBookingReview.fulfilled, (state, action) => {
+        state.isSubmitting = false;
+        for (const bookings of [state.customerBookings, state.workerBookings]) {
+          const booking = bookings.find(
+            (item) => item.id === action.payload.bookingId,
+          );
+          if (booking) booking.reviewStatus = true;
+        }
+      })
+      .addCase(submitBookingReview.rejected, (state, action) => {
+        state.isSubmitting = false;
+        state.error = action.payload ?? action.error.message ?? "Unable to submit review";
+      });
   },
 });
 

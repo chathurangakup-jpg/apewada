@@ -2,6 +2,7 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import { getSavedSessionToken } from "../profile/profileServices";
 import {
   Booking,
+  BookingReviewResult,
   BookingRole,
   cancelBooking,
   createBooking,
@@ -105,7 +106,7 @@ export const changeBookingStatus = createAsyncThunk<
 });
 
 export const submitBookingReview = createAsyncThunk<
-  Booking,
+  BookingReviewResult,
   ReviewBookingPayload,
   { rejectValue: string }
 >("bookings/review", async (payload, { getState, rejectWithValue }) => {

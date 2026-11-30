@@ -78,6 +78,13 @@ export default function BookingsScreen() {
   const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
   const [rating, setRating] = useState("5");
   const [comment, setComment] = useState("");
+  const [reviewSuccessVisible, setReviewSuccessVisible] = useState(false);
+
+  useEffect(() => {
+    if (!reviewSuccessVisible) return;
+    const timeout = setTimeout(() => setReviewSuccessVisible(false), 2500);
+    return () => clearTimeout(timeout);
+  }, [reviewSuccessVisible]);
 
   useEffect(() => {
     if (role) {
@@ -190,7 +197,10 @@ export default function BookingsScreen() {
           comment: comment.trim() || undefined,
         }),
       ).unwrap();
-      closeReviewModal();
+      setReviewBookingId(null);
+      setRating("5");
+      setComment("");
+      setReviewSuccessVisible(true);
     } catch (reviewError) {
       Alert.alert(
         "Unable to submit review",
@@ -679,12 +689,42 @@ export default function BookingsScreen() {
         </View>
       </Modal>
       </ScrollView>
+      {reviewSuccessVisible && (
+        <View accessibilityRole="alert" style={styles.successToast}>
+          <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+          <Text style={styles.successToastText}>
+            Review submitted successfully
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F8FAFC" },
+  successToast: {
+    position: "absolute",
+    top: 72,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 24,
+    backgroundColor: "#15803D",
+    elevation: 5,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  successToastText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
+  },
   container: { padding: 16, gap: 12, backgroundColor: "#F8FAFC", flexGrow: 1 },
   title: { fontSize: 26, fontWeight: "700", color: "#111827" },
   card: {
