@@ -27,6 +27,11 @@ function formatTime(value?: string | null) {
   return value ? value.slice(0, 5) : "—";
 }
 
+function formatBudget(value?: string | number | null) {
+  if (value == null || !Number.isFinite(Number(value))) return "Not set";
+  return `LKR ${Number(value).toLocaleString()}`;
+}
+
 export default function WorkerBookingRequests({
   requests,
 }: WorkerBookingRequestsProps) {
@@ -68,6 +73,14 @@ export default function WorkerBookingRequests({
                   Time: {formatTime(request.startTime)} -{" "}
                   {formatTime(request.endTime)}
                 </Text>
+                <Text style={styles.detail}>
+                  Budget: {formatBudget(request.budget)}
+                </Text>
+                {request.jobBudget != null && (
+                  <Text style={styles.detail}>
+                    Job budget: {formatBudget(request.jobBudget)}
+                  </Text>
+                )}
                 <Text style={styles.status}>Status: {request.status}</Text>
               </View>
               {index < requests.length - 1 && <Divider />}

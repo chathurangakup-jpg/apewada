@@ -39,6 +39,7 @@ const emptyDraft: CustomerJobDraft = {
   city: "",
   venue: "",
   preferredDate: "",
+  budget: 0,
 };
 
 export default function CreateJobScreen() {
@@ -73,6 +74,7 @@ export default function CreateJobScreen() {
       city: editingJob.city,
       venue: editingJob.venue,
       preferredDate: editingJob.preferredDate.slice(0, 10),
+      budget: editingJob.budget ?? 0,
     });
   }, [editingJob]);
 
@@ -127,11 +129,13 @@ export default function CreateJobScreen() {
       !draft.district ||
       !draft.city.trim() ||
       !draft.venue.trim() ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(draft.preferredDate)
+      !/^\d{4}-\d{2}-\d{2}$/.test(draft.preferredDate) ||
+      !Number.isFinite(draft.budget) ||
+      draft.budget <= 0
     ) {
       Alert.alert(
         "Complete the job details",
-        "Enter all fields and use YYYY-MM-DD for the preferred date.",
+        "Enter all fields, a budget greater than zero, and use YYYY-MM-DD for the preferred date.",
       );
       return;
     }
@@ -274,6 +278,18 @@ export default function CreateJobScreen() {
           label="Preferred date"
           value={draft.preferredDate}
           onChange={(value) => setField("preferredDate", value)}
+        />
+
+        <Text style={styles.label}>Budget (LKR)</Text>
+        <TextInput
+          accessibilityLabel="Job budget"
+          value={draft.budget > 0 ? String(draft.budget) : ""}
+          onChangeText={(value) =>
+            setField("budget", value.trim() ? Number(value) : 0)
+          }
+          placeholder="e.g. 25000"
+          keyboardType="numeric"
+          style={styles.input}
         />
 
         <View style={styles.imageHeader}>

@@ -327,6 +327,16 @@ export default function BookingsScreen() {
                 </Text>
               )}
               <Text style={styles.detail}>Status: {booking.status}</Text>
+              {booking.budget != null && (
+                <Text style={styles.detail}>
+                  Booking budget: LKR {Number(booking.budget).toLocaleString()}
+                </Text>
+              )}
+              {booking.jobBudget != null && (
+                <Text style={styles.detail}>
+                  Job budget: LKR {Number(booking.jobBudget).toLocaleString()}
+                </Text>
+              )}
               <Text style={styles.detail}>
                 Date: {formatBookingDate(booking.scheduledDate)}
               </Text>
@@ -547,6 +557,18 @@ export default function BookingsScreen() {
                         <Text style={styles.detail}>
                           Status: {booking.status}
                         </Text>
+                        {booking.budget != null && (
+                          <Text style={styles.detail}>
+                            Booking budget: LKR{" "}
+                            {Number(booking.budget).toLocaleString()}
+                          </Text>
+                        )}
+                        {booking.jobBudget != null && (
+                          <Text style={styles.detail}>
+                            Job budget: LKR{" "}
+                            {Number(booking.jobBudget).toLocaleString()}
+                          </Text>
+                        )}
                         <Text style={styles.detail}>
                           Date: {formatBookingDate(booking.scheduledDate)}
                         </Text>

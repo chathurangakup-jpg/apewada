@@ -174,6 +174,10 @@ export default function JobDetailsScreen() {
 
   const formattedDate = formatDate(job.createdAt);
   const preferredDate = formatDate(job.preferredDate);
+  const formattedBudget =
+    job.budget == null
+      ? "Not set"
+      : `LKR ${Number(job.budget).toLocaleString()}`;
   const categoryName = i18n.resolvedLanguage?.startsWith("si")
     ? job.categoryNameSi || job.categoryNameEn
     : job.categoryNameEn;
@@ -221,9 +225,13 @@ export default function JobDetailsScreen() {
   };
 
   const openQuotationForm = () => {
-    setProposedBudget("");
+    setProposedBudget(job.budget != null ? String(job.budget) : "");
     setQuotationMessage("");
-    setProposedDate(getTodayDateString());
+    setProposedDate(
+      job.preferredDate
+        ? job.preferredDate.slice(0, 10)
+        : getTodayDateString(),
+    );
     setQuotationFormError(null);
     dispatch(clearWorkerQuotationError());
     setIsQuotationModalVisible(true);
@@ -538,6 +546,22 @@ export default function JobDetailsScreen() {
                 <View style={styles.infoContent}>
                   <Text style={styles.infoLabel}>Preferred Date</Text>
                   <Text style={styles.infoValue}>{preferredDate}</Text>
+                </View>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.infoRow}>
+                <View style={styles.infoIcon}>
+                  <Ionicons
+                    name="wallet-outline"
+                    size={20}
+                    color="#FF6B35"
+                  />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoLabel}>Budget</Text>
+                  <Text style={styles.infoValue}>{formattedBudget}</Text>
                 </View>
               </View>
 

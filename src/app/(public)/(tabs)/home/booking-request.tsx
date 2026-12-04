@@ -44,6 +44,8 @@ export default function BookingRequestScreen() {
     workerName?: string | string[];
     jobId?: string | string[];
     jobTitle?: string | string[];
+    jobBudget?: string | string[];
+    jobPreferredDate?: string | string[];
   }>();
   const workerId = Array.isArray(params.workerId)
     ? params.workerId[0]
@@ -55,12 +57,21 @@ export default function BookingRequestScreen() {
   const jobTitle = Array.isArray(params.jobTitle)
     ? params.jobTitle[0]
     : params.jobTitle;
+  const jobBudget = Array.isArray(params.jobBudget)
+    ? params.jobBudget[0]
+    : params.jobBudget;
+  const jobPreferredDate = Array.isArray(params.jobPreferredDate)
+    ? params.jobPreferredDate[0]
+    : params.jobPreferredDate;
   const submitting = useAppSelector(selectBookingSubmitting);
   const requestError = useAppSelector(selectBookingError);
-  const [scheduledDate, setScheduledDate] = useState(getTodayDateString);
+  const [scheduledDate, setScheduledDate] = useState(
+    jobPreferredDate || getTodayDateString(),
+  );
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("11:00");
   const [description, setDescription] = useState("");
+  const [budget, setBudget] = useState(jobBudget || "");
   const [selectedTimeHalf, setSelectedTimeHalf] = useState<
     "morning" | "evening" | "fullDay" | null
   >(null);
@@ -102,6 +113,11 @@ export default function BookingRequestScreen() {
       setValidationError("Describe the work you need done.");
       return;
     }
+    const numericBudget = Number(budget);
+    if (!Number.isFinite(numericBudget) || numericBudget <= 0) {
+      setValidationError("Enter a budget greater than zero.");
+      return;
+    }
 
     setValidationError(null);
     try {
@@ -112,6 +128,7 @@ export default function BookingRequestScreen() {
           scheduledDate,
           startTime,
           endTime,
+          budget: numericBudget,
           description: description.trim(),
         }),
       ).unwrap();
@@ -288,6 +305,17 @@ export default function BookingRequestScreen() {
               multiline
               textAlignVertical="top"
               maxLength={1000}
+            />
+
+            <Text style={styles.label}>Budget (LKR)</Text>
+            <TextInput
+              accessibilityLabel="Booking budget"
+              style={styles.input}
+              value={budget}
+              onChangeText={setBudget}
+              placeholder="e.g. 15000"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="numeric"
             />
 
             {(validationError || requestError) && (

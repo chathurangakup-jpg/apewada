@@ -2,6 +2,7 @@ import {
   selectCustomerJobRequests,
   selectCustomerJobRequestsError,
   selectCustomerJobRequestsLoading,
+  selectCustomerJobById,
 } from "@/app/store/customer/customerSelector";
 import { fetchCustomerJobRequests } from "@/app/store/customer/customerThunk";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
@@ -72,6 +73,9 @@ export default function WorkerRequestsScreen() {
   const jobTitle = Array.isArray(params.jobTitle)
     ? params.jobTitle[0]
     : params.jobTitle;
+  const customerJob = useAppSelector((state) =>
+    selectCustomerJobById(state, jobId),
+  );
   const requests = useAppSelector((state) =>
     selectCustomerJobRequests(state, jobId),
   );
@@ -233,6 +237,12 @@ export default function WorkerRequestsScreen() {
                         workerName: request.workerName,
                         jobId: request.jobId,
                         jobTitle: jobTitle ?? "",
+                        jobBudget:
+                          customerJob?.budget != null
+                            ? String(customerJob.budget)
+                            : "",
+                        jobPreferredDate:
+                          customerJob?.preferredDate?.slice(0, 10) ?? "",
                       },
                     })
                   }

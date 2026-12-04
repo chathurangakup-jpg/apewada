@@ -215,6 +215,8 @@ function normalizeBookingRequests(value: unknown): Booking[] {
         startTime:
           typeof item.startTime === "string" ? item.startTime : null,
         endTime: typeof item.endTime === "string" ? item.endTime : null,
+        budget: getNumber(item.budget),
+        jobBudget: getNumber(item.jobBudget),
         status: getString(item.status) ?? "UNKNOWN",
       },
     ];
@@ -653,7 +655,11 @@ function normalizeJob(value: unknown): HomeJob {
     throw new Error("The jobs response contains a job without an ID");
   }
 
-  return { ...value, id: String(id) };
+  return {
+    ...value,
+    id: String(id),
+    budget: getNumber(value.budget),
+  };
 }
 
 export async function getAllWorkers(token: string): Promise<HomeWorker[]> {

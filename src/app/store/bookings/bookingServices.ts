@@ -44,6 +44,8 @@ export interface Booking {
   startTime?: string | null;
   endTime?: string | null;
   description?: string | null;
+  budget?: number | string | null;
+  jobBudget?: number | string | null;
   status: string;
   reviewStatus?: boolean;
   confirmedAt?: string | null;
@@ -66,6 +68,7 @@ export interface CreateBookingPayload {
   startTime?: string;
   endTime?: string;
   description: string;
+  budget: number;
   jobId?: string;
 }
 

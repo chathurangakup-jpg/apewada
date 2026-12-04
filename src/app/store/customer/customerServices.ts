@@ -32,6 +32,7 @@ export interface CustomerJob {
   city: string;
   venue: string;
   preferredDate: string;
+  budget: number;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -64,6 +65,7 @@ export interface CustomerJobDraft {
   city: string;
   venue: string;
   preferredDate: string;
+  budget: number;
 }
 
 export interface CustomerJobUpload {
