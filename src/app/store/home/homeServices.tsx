@@ -192,6 +192,23 @@ function getNumber(...values: unknown[]): number | undefined {
   return undefined;
 }
 
+function getLocalDateOnly(value: string): string | undefined {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return undefined;
+  }
+
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
 function normalizeBookingRequests(value: unknown): Booking[] {
   if (!Array.isArray(value)) return [];
 
@@ -260,9 +277,10 @@ function normalizeBookedSlots(value: unknown): WorkerBookedSlot[] {
     if (!isRecord(item)) return [];
     const rawId = item.id;
     const date = getString(item.date);
+    const dateOnly = date ? getLocalDateOnly(date) : undefined;
     if (
       (typeof rawId !== "string" && typeof rawId !== "number") ||
-      !date
+      !dateOnly
     ) {
       return [];
     }
@@ -270,7 +288,7 @@ function normalizeBookedSlots(value: unknown): WorkerBookedSlot[] {
     return [
       {
         id: String(rawId),
-        date: date.slice(0, 10),
+        date: dateOnly,
         startTime: getString(item.start_time, item.startTime) ?? null,
         endTime: getString(item.end_time, item.endTime) ?? null,
         isFullyBooked:

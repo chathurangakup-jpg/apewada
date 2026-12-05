@@ -101,6 +101,30 @@ interface ApiResponse<T> {
   data?: T;
 }
 
+function normalizeScheduledDate(value?: string): string | undefined {
+  if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function normalizeBooking(booking: Booking): Booking {
+  return {
+    ...booking,
+    scheduledDate: normalizeScheduledDate(booking.scheduledDate),
+  };
+}
+
 const BASE_URL = (
   process.env.EXPO_PUBLIC_API_URL || "https://api.yourdomain.com"
 ).replace(/\/+$/, "");
@@ -172,7 +196,7 @@ export async function getBookings(
     throw new Error("The booking response did not include a requests list.");
   }
 
-  return bookings.map((booking) => ({
+  return bookings.map((booking) => normalizeBooking({
     ...booking,
     customer: booking.customer ?? {
       id: booking.customerId,
@@ -216,7 +240,7 @@ export async function createBooking(
   if (!data.booking) {
     throw new Error("The booking response did not include a booking.");
   }
-  return data.booking;
+  return normalizeBooking(data.booking);
 }
 
 export async function respondToBooking(
@@ -231,7 +255,7 @@ export async function respondToBooking(
   );
   console.log("Respond to booking response:", data);
   if (!data.booking) throw new Error("The response did not include a booking.");
-  return data.booking;
+  return normalizeBooking(data.booking);
 }
 
 export async function updateBookingStatus(

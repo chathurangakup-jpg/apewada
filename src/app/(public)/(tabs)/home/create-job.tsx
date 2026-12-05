@@ -15,6 +15,7 @@ import { fetchHomeData } from "@/app/store/home/homeThunk";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import DistrictDropdown from "@/components/DistrictDropdown";
 import ProfileDatePicker from "@/components/ProfileDatePicker";
+import Header from "@/components/Splash/commonComponents/Header";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -195,19 +196,10 @@ export default function CreateJobScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityLabel="Go back"
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons name="arrow-back" size={24} color="#1F2937" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {editingJob ? "Edit Job" : "Create a Job"}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <Header
+        title={editingJob ? "Edit Job" : "Create a Job"}
+        onBackPress={() => router.back()}
+      />
 
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.intro}>
@@ -331,6 +323,8 @@ export default function CreateJobScreen() {
 
         <Button
           mode="contained"
+          buttonColor="#FF6B35"
+          textColor="#FFFFFF"
           disabled={isSubmitting}
           loading={isSubmitting}
           onPress={handleSubmit}
@@ -348,25 +342,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",
-  },
-  header: {
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  backButton: {
-    padding: 4,
-  },
-  headerTitle: {
-    color: "#1F2937",
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  headerSpacer: {
-    width: 32,
   },
   content: {
     gap: 10,

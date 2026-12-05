@@ -3,6 +3,7 @@ import DistrictDropdown from "@/components/DistrictDropdown";
 import HomeWorkerTile from "@/components/HomeWorkerTile";
 import JobCard from "@/components/Jobs/JobCard";
 import { colors } from "@/constants/theme";
+import WorkerProfileSetupModal from "@/components/WorkerProfileSetupModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -29,6 +30,7 @@ import {
 } from "../../../store/home/homeThunk";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { selectCurrentUser } from "../../../store/profile/profileSelector";
+import type { CurrentWorkerProfile } from "../../../store/profile/profileServices";
 import { fetchCurrentProfile } from "../../../store/profile/profileThunk";
 
 // ============================================================
@@ -63,10 +65,34 @@ export default function PublicHomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [profileSetupModalVisible, setProfileSetupModalVisible] =
+    useState(false);
+  const [profileSetupUserName, setProfileSetupUserName] = useState("");
 
   useEffect(() => {
+    let isActive = true;
+
     dispatch(fetchHomeData());
-    dispatch(fetchCurrentProfile());
+    const loadCurrentProfile = async () => {
+      const result = await dispatch(fetchCurrentProfile());
+      if (!isActive || !fetchCurrentProfile.fulfilled.match(result)) return;
+
+      const profile = result.payload;
+      const isWorker = profile.user.role.toUpperCase() === "WORKER";
+      const workerCategories =
+        (profile.profile as CurrentWorkerProfile | null)?.categories ?? [];
+
+      if (isWorker && workerCategories.length === 0) {
+        setProfileSetupUserName(profile.user.name);
+        setProfileSetupModalVisible(true);
+      }
+    };
+
+    void loadCurrentProfile();
+
+    return () => {
+      isActive = false;
+    };
   }, [dispatch]);
 
   const filteredWorkers = useMemo(() => {
@@ -287,13 +313,14 @@ export default function PublicHomeScreen() {
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
-    >
+    <>
+      <ScrollView
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
       {/* ======================================================
           FILTER SECTION
       ====================================================== */}
@@ -585,6 +612,7 @@ export default function PublicHomeScreen() {
               <JobCard
                 key={job.id}
                 job={job}
+                showOpenStatus={job.status !== "PENDING_APPROVAL"}
                 onPress={() => {
                   if (
                     isCustomer &&
@@ -633,7 +661,18 @@ export default function PublicHomeScreen() {
           </Button>
         </View>
       )}
-    </ScrollView>
+      </ScrollView>
+
+      <WorkerProfileSetupModal
+        visible={profileSetupModalVisible}
+        userName={profileSetupUserName}
+        onCancel={() => setProfileSetupModalVisible(false)}
+        onEditProfile={() => {
+          setProfileSetupModalVisible(false);
+          router.push("/(public)/(tabs)/profile/editProfile");
+        }}
+      />
+    </>
   );
 }
 
@@ -1052,4 +1091,5 @@ const styles = StyleSheet.create({
     color: "#FF6B35",
     fontWeight: "500",
   },
+
 });

@@ -47,6 +47,14 @@ function formatCalendarDate(value: string) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
 }
 
+function getDateOnly(value?: string | null) {
+  if (!value) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : getLocalDateString(date);
+}
+
 function getTimeSlotsForDate(slots: WorkerBookedSlot[], date: string) {
   return slots.filter((slot) => slot.date === date);
 }
@@ -78,8 +86,28 @@ export default function WorkerDetailsScreen() {
   const [selectedBookingDate, setSelectedBookingDate] = useState(() =>
     getLocalDateString(new Date()),
   );
+  const pendingConfirmationDates = useMemo(
+    () =>
+      new Set(
+        (worker?.bookingRequests ?? [])
+          .filter(
+            (request) =>
+              request.status.toUpperCase() === "PENDING_CONFIRMATION",
+          )
+          .map((request) => getDateOnly(request.scheduledDate))
+          .filter((date): date is string => date !== null),
+      ),
+    [worker?.bookingRequests],
+  );
+  const availableBookedSlots = useMemo(
+    () =>
+      (worker?.bookedSlots ?? []).filter(
+        (slot) => !pendingConfirmationDates.has(slot.date),
+      ),
+    [pendingConfirmationDates, worker?.bookedSlots],
+  );
   const markedBookingDates = useMemo(() => {
-    const slots = worker?.bookedSlots ?? [];
+    const slots = availableBookedSlots;
     const marks: Record<
       string,
       {
@@ -129,7 +157,7 @@ export default function WorkerDetailsScreen() {
             },
           }),
     };
-  }, [selectedBookingDate, worker?.bookedSlots]);
+  }, [availableBookedSlots, selectedBookingDate]);
 
   useEffect(() => {
     if (workerId && !worker && !isLoading && !error) {
@@ -194,7 +222,7 @@ export default function WorkerDetailsScreen() {
   };
 
   const workerServices = worker.services ?? [];
-  const bookedSlots = worker.bookedSlots ?? [];
+  const bookedSlots = availableBookedSlots;
   const selectedDateSlots = getTimeSlotsForDate(
     bookedSlots,
     selectedBookingDate,

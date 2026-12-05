@@ -6,9 +6,14 @@ import { Card, Chip } from "react-native-paper";
 interface JobCardProps {
   job: any;
   onPress?: () => void;
+  showOpenStatus?: boolean;
 }
 
-export default function JobCard({ job, onPress }: JobCardProps) {
+export default function JobCard({
+  job,
+  onPress,
+  showOpenStatus = false,
+}: JobCardProps) {
   const router = useRouter();
   const imageUrl =
     job.image ||
@@ -19,6 +24,8 @@ export default function JobCard({ job, onPress }: JobCardProps) {
     job.categoryNameEn ||
     (typeof job.category === "string" ? job.category : job.category?.nameEn) ||
     "General";
+  const isOpen =
+    showOpenStatus || String(job.status ?? "").toUpperCase() === "OPEN";
 
   const handlePress = () => {
     if (onPress) {
@@ -51,7 +58,7 @@ export default function JobCard({ job, onPress }: JobCardProps) {
           {/* RIGHT - DETAILS */}
           <View style={styles.details}>
             {/* Category */}
-            <View>
+            <View style={styles.categoryRow}>
               <Chip
                 mode="outlined"
                 style={styles.categoryChip}
@@ -59,6 +66,12 @@ export default function JobCard({ job, onPress }: JobCardProps) {
               >
                 {category}
               </Chip>
+              {isOpen && (
+                <View style={styles.openStatus}>
+                  <View style={styles.openStatusDot} />
+                  <Text style={styles.openStatusText}>Open</Text>
+                </View>
+              )}
             </View>
 
             {/* Title */}
@@ -150,6 +163,33 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     marginVertical: 3,
+  },
+
+  categoryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+
+  openStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginLeft: "auto",
+  },
+
+  openStatusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#16A34A",
+    marginRight: 5,
+  },
+
+  openStatusText: {
+    color: "#16A34A",
+    fontSize: 12,
+    fontWeight: "700",
   },
 
   // TITLE

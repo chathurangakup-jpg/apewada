@@ -1,7 +1,4 @@
-import {
-  selectBookingError,
-  selectBookingSubmitting,
-} from "@/app/store/bookings/bookingSelector";
+import { selectBookingSubmitting } from "@/app/store/bookings/bookingSelector";
 import { submitBooking } from "@/app/store/bookings/bookingThunk";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import Header from "@/components/Splash/commonComponents/Header";
@@ -64,7 +61,6 @@ export default function BookingRequestScreen() {
     ? params.jobPreferredDate[0]
     : params.jobPreferredDate;
   const submitting = useAppSelector(selectBookingSubmitting);
-  const requestError = useAppSelector(selectBookingError);
   const [scheduledDate, setScheduledDate] = useState(
     jobPreferredDate || getTodayDateString(),
   );
@@ -138,9 +134,14 @@ export default function BookingRequestScreen() {
         [{ text: "OK", onPress: () => router.back() }],
       );
     } catch (error) {
-      setValidationError(
-        typeof error === "string" ? error : "Unable to send booking request.",
-      );
+      const errorMessage =
+        typeof error === "string"
+          ? error
+          : error instanceof Error
+            ? error.message
+            : "Unable to send booking request.";
+      setValidationError(null);
+      Alert.alert("Booking request failed", errorMessage, [{ text: "OK" }]);
     }
   };
 
@@ -318,10 +319,8 @@ export default function BookingRequestScreen() {
               keyboardType="numeric"
             />
 
-            {(validationError || requestError) && (
-              <Text style={styles.errorText}>
-                {validationError || requestError}
-              </Text>
+            {!!validationError && (
+              <Text style={styles.errorText}>{validationError}</Text>
             )}
 
             <TouchableOpacity
