@@ -3,12 +3,14 @@ import { getSavedSessionToken } from "../profile/profileServices";
 import { getAllJobs } from "../home/homeServices";
 import {
   editWorkerQuotation as editWorkerQuotationRequest,
+  getWorkers,
   getWorkerJobRequests,
   submitWorkerQuotation as submitWorkerQuotationRequest,
   withdrawWorkerQuotation as withdrawWorkerQuotationRequest,
   WorkerJobRequest,
   WorkerQuotationPayload,
 } from "./workerServices";
+import { WorkerFilters, WorkerResponse } from "./worker.types";
 
 type WorkerAuthState = {
   apiAuth?: {
@@ -27,6 +29,20 @@ export interface WorkerJobRequestSummary {
   jobStatus?: string;
   request: WorkerJobRequest;
 }
+
+export const fetchWorkers = createAsyncThunk<
+  WorkerResponse,
+  WorkerFilters | undefined,
+  { rejectValue: string }
+>("worker/fetchWorkers", async (filters, { getState, rejectWithValue }) => {
+  try {
+    return await getWorkers(await getWorkerToken(getState), filters);
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error ? error.message : "Unable to load workers",
+    );
+  }
+});
 
 async function getWorkerToken(getState: () => unknown) {
   const token =

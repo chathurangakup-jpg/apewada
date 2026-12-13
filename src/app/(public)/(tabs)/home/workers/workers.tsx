@@ -20,7 +20,13 @@ import {
   View,
 } from "react-native";
 import { Card, Chip } from "react-native-paper";
-import { useGetWorkersQuery } from "../../../../store/workers/workerApi";
+import {
+  selectAllWorkers,
+  selectIsLoadingWorkers,
+  selectWorkersError,
+} from "../../../../store/workers/workerSelectors";
+import { fetchWorkers } from "../../../../store/workers/workerThunk";
+import { useAppDispatch, useAppSelector } from "../../../../store/hooks";
 
 // ============================================================
 // DISTRICTS
@@ -61,6 +67,7 @@ const SRI_LANKA_DISTRICTS = [
 
 export default function PublicWorkersScreen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const params = useLocalSearchParams();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -86,22 +93,20 @@ export default function PublicWorkersScreen() {
   // FETCH WORKERS
   // ============================================================
 
-  const {
-    data: workersData,
-    isLoading,
-    error,
-    refetch,
-  } = useGetWorkersQuery({
+  const workers = useAppSelector(selectAllWorkers);
+  const isLoading = useAppSelector(selectIsLoadingWorkers);
+  const error = useAppSelector(selectWorkersError);
+  const workerFilters = {
     category: selectedCategory !== "All" ? selectedCategory : undefined,
-
     district:
       selectedDistrict !== "All Districts" ? selectedDistrict : undefined,
-
     search: searchQuery || undefined,
     limit: 50,
-  });
+  };
 
-  const workers = workersData?.workers || [];
+  useEffect(() => {
+    void dispatch(fetchWorkers(workerFilters));
+  }, [dispatch, selectedCategory, selectedDistrict, searchQuery]);
 
   // ============================================================
   // REFRESH
@@ -111,7 +116,7 @@ export default function PublicWorkersScreen() {
     setRefreshing(true);
 
     try {
-      await refetch();
+      await dispatch(fetchWorkers(workerFilters));
     } finally {
       setRefreshing(false);
     }
@@ -122,7 +127,10 @@ export default function PublicWorkersScreen() {
   // ============================================================
 
   const handleWorkerPress = (workerId: string) => {
-    router.push(`/(public)/home/workers/${workerId}`);
+    router.push({
+      pathname: "/(public)/(tabs)/home/workers/[workerId]",
+      params: { workerId },
+    });
   };
 
   // ============================================================

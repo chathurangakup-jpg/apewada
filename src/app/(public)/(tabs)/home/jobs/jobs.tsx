@@ -21,7 +21,13 @@ import {
   View,
 } from "react-native";
 import { Chip } from "react-native-paper";
-import { useGetJobsQuery } from "../../../../store/jobs/jobApi";
+import {
+  selectAllJobs,
+  selectIsLoadingJobs,
+  selectJobsError,
+} from "../../../../store/jobs/jobSelectors";
+import { fetchJobs } from "../../../../store/jobs/jobThunk";
+import { useAppDispatch, useAppSelector } from "../../../../store/hooks";
 
 // ============================================================
 // DISTRICTS
@@ -62,6 +68,7 @@ const SRI_LANKA_DISTRICTS = [
 
 export default function PublicJobsScreen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const params = useLocalSearchParams();
   const { t } = useTranslation();
 
@@ -88,31 +95,29 @@ export default function PublicJobsScreen() {
   // FETCH JOBS
   // ============================================================
 
-  const {
-    data: jobsData,
-    isLoading,
-    error,
-    refetch,
-  } = useGetJobsQuery({
+  const jobs = useAppSelector(selectAllJobs);
+  const isLoading = useAppSelector(selectIsLoadingJobs);
+  const error = useAppSelector(selectJobsError);
+  const jobFilters = {
     category: selectedCategory !== "All" ? selectedCategory : undefined,
-
     district:
       selectedDistrict !== "All Districts" ? selectedDistrict : undefined,
-
     search: searchQuery || undefined,
-
-    status: "open",
-
-    sortBy: "createdAt",
-    sortOrder: "desc",
-
+    status: "open" as const,
+    sortBy: "createdAt" as const,
+    sortOrder: "desc" as const,
     page: 1,
-
-    // Load all/large number of jobs for the See All screen
     limit: 50,
-  });
+  };
 
-  const jobs = jobsData?.jobs ?? [];
+  useEffect(() => {
+    void dispatch(fetchJobs(jobFilters));
+  }, [
+    dispatch,
+    selectedCategory,
+    selectedDistrict,
+    searchQuery,
+  ]);
 
   // ============================================================
   // REFRESH
@@ -122,7 +127,7 @@ export default function PublicJobsScreen() {
     setRefreshing(true);
 
     try {
-      await refetch();
+      await dispatch(fetchJobs(jobFilters));
     } finally {
       setRefreshing(false);
     }
@@ -133,7 +138,10 @@ export default function PublicJobsScreen() {
   // ============================================================
 
   const handleJobPress = (jobId: string) => {
-    router.push(`/(public)/home/jobs/${jobId}`);
+    router.push({
+      pathname: "/(public)/(tabs)/home/jobs/[jobId]",
+      params: { jobId },
+    });
   };
 
   // ============================================================

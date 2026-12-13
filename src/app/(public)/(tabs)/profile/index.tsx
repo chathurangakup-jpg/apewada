@@ -49,7 +49,7 @@ import { selectCustomerProfile } from "../../../store/users/userSelectors";
 import {
   logout,
   updateCustomerProfile as updateLegacyCustomerProfile,
-} from "../../../store/users/userSlices";
+} from "../../../store/users/userThunk";
 
 interface ProfileEditData {
   address: string;

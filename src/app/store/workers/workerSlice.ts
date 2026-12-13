@@ -1,13 +1,21 @@
 import { createSlice } from "@reduxjs/toolkit";
 import {
+  fetchWorkers,
   fetchMyWorkerJobRequests,
   WorkerJobRequestSummary,
   editWorkerQuotation,
   submitWorkerQuotation,
   withdrawWorkerQuotation,
 } from "./workerThunk";
+import { Worker } from "./worker.types";
 
 interface WorkerState {
+  workers: Worker[];
+  totalWorkers: number;
+  workersPage: number;
+  workersLimit: number;
+  isLoadingWorkers: boolean;
+  workersError: string | null;
   isSubmittingQuotation: boolean;
   quotationError: string | null;
   submittedQuotationJobIds: string[];
@@ -19,6 +27,12 @@ interface WorkerState {
 }
 
 const initialState: WorkerState = {
+  workers: [],
+  totalWorkers: 0,
+  workersPage: 1,
+  workersLimit: 10,
+  isLoadingWorkers: false,
+  workersError: null,
   isSubmittingQuotation: false,
   quotationError: null,
   submittedQuotationJobIds: [],
@@ -39,6 +53,22 @@ const workerSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchWorkers.pending, (state) => {
+        state.isLoadingWorkers = true;
+        state.workersError = null;
+      })
+      .addCase(fetchWorkers.fulfilled, (state, action) => {
+        state.isLoadingWorkers = false;
+        state.workers = action.payload.workers;
+        state.totalWorkers = action.payload.total;
+        state.workersPage = action.payload.page;
+        state.workersLimit = action.payload.limit;
+      })
+      .addCase(fetchWorkers.rejected, (state, action) => {
+        state.isLoadingWorkers = false;
+        state.workersError =
+          action.payload ?? action.error.message ?? "Request failed";
+      })
       .addCase(submitWorkerQuotation.pending, (state) => {
         state.isSubmittingQuotation = true;
         state.quotationError = null;
