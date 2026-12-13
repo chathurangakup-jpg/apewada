@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
   },
   listContent: {
-    padding: 16,
+    padding: 12,
   },
   emptyListContent: {
     flexGrow: 1,
@@ -135,11 +135,13 @@ const styles = StyleSheet.create({
   },
   workerRow: {
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: 8,
   },
   workerTile: {
     marginRight: 0,
     marginBottom: 0,
+    padding: 10,
+    width: "48%",
   },
   emptyState: {
     alignItems: "center",

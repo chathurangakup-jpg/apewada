@@ -68,6 +68,9 @@ export default function PublicHomeScreen() {
   const [profileSetupModalVisible, setProfileSetupModalVisible] =
     useState(false);
   const [profileSetupUserName, setProfileSetupUserName] = useState("");
+  const [workerApprovalStatus, setWorkerApprovalStatus] = useState<
+    string | null
+  >(null);
 
   useEffect(() => {
     let isActive = true;
@@ -79,10 +82,17 @@ export default function PublicHomeScreen() {
 
       const profile = result.payload;
       const isWorker = profile.user.role.toUpperCase() === "WORKER";
-      const workerCategories =
-        (profile.profile as CurrentWorkerProfile | null)?.categories ?? [];
+      const workerProfile = profile.profile as CurrentWorkerProfile | null;
+      const workerCategories = workerProfile?.categories ?? [];
+      const approvalStatus =
+        workerProfile?.approval_status?.toUpperCase() ?? null;
+      setWorkerApprovalStatus(approvalStatus);
 
-      if (isWorker && workerCategories.length === 0) {
+      if (
+        isWorker &&
+        approvalStatus !== "APPROVED" &&
+        workerCategories.length === 0
+      ) {
         setProfileSetupUserName(profile.user.name);
         setProfileSetupModalVisible(true);
       }
@@ -245,6 +255,23 @@ export default function PublicHomeScreen() {
     setSearchQuery("");
   };
 
+  const workerApprovalStatusColor =
+    workerApprovalStatus === "PENDING"
+      ? "#D97706"
+      : workerApprovalStatus === "REJECTED"
+        ? "#DC2626"
+        : workerApprovalStatus === "APPROVED"
+          ? "#16A34A"
+          : "#6B7280";
+  const workerApprovalStatusBackgroundColor =
+    workerApprovalStatus === "PENDING"
+      ? "#FEF3C7"
+      : workerApprovalStatus === "REJECTED"
+        ? "#FEE2E2"
+        : workerApprovalStatus === "APPROVED"
+          ? "#DCFCE7"
+          : "#F3F4F6";
+
   const handleWorkerPress = (workerId: string) => {
     void dispatch(fetchWorkerById(workerId));
     router.push({
@@ -369,11 +396,29 @@ export default function PublicHomeScreen() {
                 <Ionicons name="person-outline" size={22} color="#FF6B35" />
               </View>
               <View style={styles.welcomeUserDetails}>
-                <Text style={styles.welcomeTitle}>
-                  {t("home.welcome", {
-                    name: authenticatedUser?.name || t("home.member"),
-                  })}
-                </Text>
+                <View style={styles.welcomeTitleRow}>
+                  <Text style={styles.welcomeTitle}>
+                    {t("home.welcome", {
+                      name: authenticatedUser?.name || t("home.member"),
+                    })}
+                  </Text>
+                  {isWorker && workerApprovalStatus && (
+                    <Text
+                      style={[
+                        styles.workerApprovalStatus,
+                        {
+                          backgroundColor:
+                            workerApprovalStatusBackgroundColor,
+                          borderColor: workerApprovalStatusColor,
+                          color: workerApprovalStatusColor,
+                        },
+                      ]}
+                    >
+                      {workerApprovalStatus.charAt(0) +
+                        workerApprovalStatus.slice(1).toLowerCase()}
+                    </Text>
+                  )}
+                </View>
                 {authenticatedUserRoleLabel && (
                   <Text style={styles.welcomeRole}>
                     {authenticatedUserRoleLabel}
@@ -768,6 +813,21 @@ const styles = StyleSheet.create({
 
   welcomeUserDetails: {
     flex: 1,
+  },
+
+  welcomeTitleRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
+
+  workerApprovalStatus: {
+    borderRadius: 10,
+    borderWidth: 1,
+    fontSize: 11,
+    fontWeight: "600",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
   },
 
   createJobButton: {

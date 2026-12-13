@@ -99,7 +99,7 @@ const getInitialEditData = ({
     address: customerProfile?.address ?? "",
     district: (workerProfile?.district ?? customerProfile?.district) ?? "",
     city: (workerProfile?.city ?? customerProfile?.city) ?? "",
-    venue: (workerProfile?.venue ?? customerProfile?.venue) ?? "",
+    venue: customerProfile?.venue ?? "",
     bio: workerProfile?.bio ?? "",
     experienceYears: String(
       workerProfile?.experienceYears ?? workerProfile?.experience_years ?? "",
@@ -363,7 +363,6 @@ export default function EditProfileScreen() {
             educationSummary: editData.educationSummary.trim(),
             district: editData.district.trim(),
             city: editData.city.trim(),
-            venue: editData.venue.trim(),
             categoryIds: editData.categoryIds,
             experiences,
             education,
@@ -472,9 +471,10 @@ export default function EditProfileScreen() {
             {renderEditField(t("profile.city"), editData.city, (text) =>
               setField("city", text),
             )}
-            {renderEditField(t("profile.venue"), editData.venue, (text) =>
-              setField("venue", text),
-            )}
+            {isCustomer &&
+              renderEditField(t("profile.venue"), editData.venue, (text) =>
+                setField("venue", text),
+              )}
           </>
         )}
 

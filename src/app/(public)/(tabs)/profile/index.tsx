@@ -88,6 +88,8 @@ export default function ProfileScreen() {
   const user = currentUser ?? authUser;
   const isWorker = user?.role.toUpperCase() === "WORKER";
   const isCustomer = user?.role.toUpperCase() === "CUSTOMER";
+  const isWorkerApprovalPending =
+    isWorker && apiProfile?.approval_status?.toUpperCase() === "PENDING";
   const workerCategories = apiProfile?.categories ?? [];
   const workerProfile = apiProfile
     ? {
@@ -103,20 +105,12 @@ export default function ProfileScreen() {
           ).length ?? 0,
         verified: apiProfile.approval_status === "APPROVED",
         location:
-          apiProfile.district || apiProfile.city || apiProfile.venue
+          apiProfile.district || apiProfile.city
             ? {
                 district: apiProfile.district ?? "",
                 city: apiProfile.city ?? "",
-                address: apiProfile.venue ?? undefined,
               }
             : undefined,
-        services: workerCategories.map((category) => ({
-          id: category.id,
-          name: category.nameEn,
-          description: undefined,
-          price: undefined,
-          duration: undefined,
-        })),
         experience:
           apiProfile.experienceYears ?? apiProfile.experience_years ?? 0,
         hourlyRate: undefined as number | undefined,
@@ -141,6 +135,25 @@ export default function ProfileScreen() {
   const userEmail = user?.email ?? "";
   const userPhone = user?.phone;
   const userRole = user?.role ?? null;
+  const approvalStatus = isWorker
+    ? apiProfile?.approval_status?.toUpperCase()
+    : undefined;
+  const approvalStatusColor =
+    approvalStatus === "PENDING"
+      ? "#D97706"
+      : approvalStatus === "REJECTED"
+        ? "#DC2626"
+        : approvalStatus === "APPROVED"
+          ? "#16A34A"
+          : "#6B7280";
+  const approvalStatusBackgroundColor =
+    approvalStatus === "PENDING"
+      ? "#FEF3C7"
+      : approvalStatus === "REJECTED"
+        ? "#FEE2E2"
+        : approvalStatus === "APPROVED"
+          ? "#DCFCE7"
+          : "#F3F4F6";
 
   const [refreshing, setRefreshing] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -353,7 +366,6 @@ export default function ProfileScreen() {
             educationSummary: editData.educationSummary.trim(),
             district: editData.district.trim(),
             city: editData.city.trim(),
-            venue: editData.venue.trim(),
             categoryIds: editData.categoryIds
               .split(",")
               .map((categoryId) => categoryId.trim())
@@ -684,48 +696,13 @@ export default function ProfileScreen() {
               </Text>
             </View>
             <Text style={styles.infoText}>
-              {workerProfile.location.address || ""}
-            </Text>
-            <Text style={styles.infoText}>
               {workerProfile.location.city}, {workerProfile.location.district}
             </Text>
           </Card.Content>
         </Card>
       )}
 
-      {workerProfile?.services && workerProfile.services.length > 0 && (
-        <Card style={styles.infoCard}>
-          <Card.Content>
-            <View style={styles.infoHeader}>
-              <Ionicons name="construct-outline" size={24} color="#FF6B35" />
-              <Text style={styles.infoTitle}>{t("profile.services")}</Text>
-            </View>
-            {workerProfile.services.map((service) => (
-              <View key={service.id} style={styles.serviceItem}>
-                <View style={styles.serviceHeader}>
-                  <Text style={styles.serviceName}>{service.name}</Text>
-                  {service.price && (
-                    <Text style={styles.servicePrice}>Rs. {service.price}</Text>
-                  )}
-                </View>
-                {service.description && (
-                  <Text style={styles.serviceDescription}>
-                    {service.description}
-                  </Text>
-                )}
-                {service.duration && (
-                  <Text style={styles.serviceDuration}>
-                    ⏱ {service.duration}
-                  </Text>
-                )}
-                <Divider style={styles.serviceDivider} />
-              </View>
-            ))}
-          </Card.Content>
-        </Card>
-      )}
-
-      {isWorker && apiProfile && (
+      {isWorker && apiProfile && !isWorkerApprovalPending && (
         <Card style={styles.infoCard}>
           <Card.Content>
             <View style={styles.infoHeader}>
@@ -918,7 +895,24 @@ export default function ProfileScreen() {
             <Ionicons name="camera" size={16} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-        <Text style={styles.userName}>{userName}</Text>
+        <View style={styles.nameStatusRow}>
+          <Text style={styles.userName}>{userName}</Text>
+          {approvalStatus && (
+            <Text
+              style={[
+                styles.approvalStatus,
+                {
+                  backgroundColor: approvalStatusBackgroundColor,
+                  borderColor: approvalStatusColor,
+                  color: approvalStatusColor,
+                },
+              ]}
+            >
+              {approvalStatus.charAt(0) +
+                approvalStatus.slice(1).toLowerCase()}
+            </Text>
+          )}
+        </View>
         <Text style={styles.userEmail}>{userEmail}</Text>
         {userPhone && <Text style={styles.userPhone}>{userPhone}</Text>}
         <View style={styles.roleBadge}>
@@ -1017,9 +1011,16 @@ export default function ProfileScreen() {
                   {renderEditField(t("profile.city"), editData.city, (text) =>
                     setEditData((current) => ({ ...current, city: text })),
                   )}
-                  {renderEditField(t("profile.venue"), editData.venue, (text) =>
-                    setEditData((current) => ({ ...current, venue: text })),
-                  )}
+                  {isCustomer &&
+                    renderEditField(
+                      t("profile.venue"),
+                      editData.venue,
+                      (text) =>
+                        setEditData((current) => ({
+                          ...current,
+                          venue: text,
+                        })),
+                    )}
                 </>
               )}
 
@@ -1396,6 +1397,19 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#1F2937",
     marginTop: 4,
+  },
+  nameStatusRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
+  approvalStatus: {
+    fontSize: 13,
+    fontWeight: "600",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderWidth: 1,
   },
   userEmail: {
     fontSize: 14,

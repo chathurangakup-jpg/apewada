@@ -42,7 +42,6 @@ import type { WorkerReview } from "../workers/workerReview.types";
 //   education_summary?: string | null;
 //   district?: string | null;
 //   city?: string | null;
-//   venue?: string | null;
 //   approval_status?: string;
 //   availability_status?: string;
 //   average_rating?: string | number;
@@ -143,7 +142,6 @@ export interface CurrentWorkerProfile {
   education_summary?: string | null;
   district?: string | null;
   city?: string | null;
-  venue?: string | null;
   approval_status?: string;
   availability_status?: string;
   average_rating?: string | number;
@@ -186,7 +184,6 @@ export interface UpdateWorkerProfilePayload {
   educationSummary: string;
   district: string;
   city: string;
-  venue: string;
   categoryIds: string[];
   experiences: WorkerExperienceRecord[];
   education: WorkerEducationRecord[];
