@@ -20,16 +20,20 @@ export interface AuthUser {
 
 export interface RegisterRequest {
   name: string;
-  email: string;
+  email?: string;
   phone: string;
-  password: string;
+  otp: string;
   role: AccountRole;
   preferredLanguage: PreferredLanguage;
 }
 
 export interface LoginRequest {
-  email: string;
-  password: string;
+  phone: string;
+}
+
+export interface SendOtpRequest {
+  phone: string;
+  purpose: "REGISTER";
 }
 
 interface ApiResponse<T> {
@@ -44,7 +48,8 @@ interface LoginData {
 }
 
 interface RegisterData {
-  user?: AuthUser;
+  token: string;
+  user: AuthUser;
 }
 
 const BASE_URL = (
@@ -67,20 +72,32 @@ async function post<T>(path: string, body: object): Promise<ApiResponse<T>> {
   return result;
 }
 
+async function persistAuthToken(token: string): Promise<void> {
+  if (Platform.OS !== "web") {
+    await SecureStore.setItemAsync(AUTH_TOKEN_KEY, token, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+  }
+}
+
+export async function sendRegistrationOtp(
+  request: SendOtpRequest,
+): Promise<{ message: string }> {
+  const result = await post<null>("/api/auth/send-otp", request);
+  return { message: result.message };
+}
+
 export async function registerAccount(
   request: RegisterRequest,
-): Promise<{ message: string; user?: AuthUser }> {
+): Promise<LoginData & { message: string }> {
   const result = await post<RegisterData>("/api/auth/register", request);
-  return { message: result.message, user: result.data?.user };
+  await persistAuthToken(result.data.token);
+  return { message: result.message, ...result.data };
 }
 
 export async function loginAccount(request: LoginRequest): Promise<LoginData> {
   const result = await post<LoginData>("/api/auth/login", request);
-  if (Platform.OS !== "web") {
-    await SecureStore.setItemAsync(AUTH_TOKEN_KEY, result.data.token, {
-      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-    });
-  }
+  await persistAuthToken(result.data.token);
   return result.data;
 }
 

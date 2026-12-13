@@ -1,7 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { logoutCurrentUser } from "../profile/profileThunk";
 import { AuthUser } from "./authServices";
-import { loginUser, registerUser } from "./authThunk";
+import { loginUser, registerUser, sendOtp } from "./authThunk";
 
 interface ApiAuthState {
   user: AuthUser | null;
@@ -35,6 +35,18 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(sendOtp.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(sendOtp.fulfilled, (state) => {
+        state.isLoading = false;
+      })
+      .addCase(sendOtp.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error =
+          action.payload ?? action.error.message ?? "Unable to send OTP";
+      })
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -43,6 +55,8 @@ const authSlice = createSlice({
       .addCase(registerUser.fulfilled, (state, action) => {
         state.isLoading = false;
         state.registrationMessage = action.payload.message;
+        state.user = action.payload.user;
+        state.token = action.payload.token;
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.isLoading = false;

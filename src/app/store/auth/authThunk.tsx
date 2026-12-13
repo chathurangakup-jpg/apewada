@@ -5,10 +5,26 @@ import {
   LoginRequest,
   registerAccount,
   RegisterRequest,
+  sendRegistrationOtp,
+  SendOtpRequest,
 } from "./authServices";
 
+export const sendOtp = createAsyncThunk<
+  { message: string },
+  SendOtpRequest,
+  { rejectValue: string }
+>("apiAuth/sendOtp", async (request, { rejectWithValue }) => {
+  try {
+    return await sendRegistrationOtp(request);
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error ? error.message : "Unable to send OTP",
+    );
+  }
+});
+
 export const registerUser = createAsyncThunk<
-  { message: string; user?: AuthUser },
+  { message: string; token: string; user: AuthUser },
   RegisterRequest,
   { rejectValue: string }
 >("apiAuth/register", async (request, { rejectWithValue }) => {
