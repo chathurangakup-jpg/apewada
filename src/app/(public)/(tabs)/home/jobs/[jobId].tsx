@@ -5,7 +5,10 @@ import {
 } from "@/app/store/home/homeSelector";
 import { fetchJobById } from "@/app/store/home/homeThunk";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
-import { selectApiAuthUser } from "@/app/store/auth/authSelector";
+import {
+  selectApiAuthRole,
+  selectApiAuthUser,
+} from "@/app/store/auth/authSelector";
 import {
   selectCustomerDeletingJobId,
   selectCustomerJobById,
@@ -88,8 +91,10 @@ export default function JobDetailsScreen() {
     selectSubmittedQuotationJobIds,
   );
   const apiAuthUser = useAppSelector(selectApiAuthUser);
+  const apiAuthRole = useAppSelector(selectApiAuthRole);
   const profileUser = useAppSelector(selectCurrentUser);
   const currentUser = profileUser ?? apiAuthUser;
+  const isGuest = apiAuthRole === "GUEST" || !currentUser;
   const isWorkerViewer =
     currentUser?.role.toUpperCase() === "WORKER";
   const isCustomerViewer =
@@ -277,6 +282,11 @@ export default function JobDetailsScreen() {
   };
 
   const handleShowCustomerDetails = () => {
+    if (isGuest) {
+      router.push("/(auth)/login");
+      return;
+    }
+
     setIsCustomerModalVisible(true);
   };
 

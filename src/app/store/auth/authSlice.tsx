@@ -1,11 +1,12 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { logoutCurrentUser } from "../profile/profileThunk";
 import { AuthUser } from "./authServices";
-import { loginUser, registerUser, sendOtp } from "./authThunk";
+import { loginGuest, loginUser, registerUser, sendOtp } from "./authThunk";
 
 interface ApiAuthState {
   user: AuthUser | null;
   token: string | null;
+  role: string | null;
   isLoading: boolean;
   error: string | null;
   registrationMessage: string | null;
@@ -14,6 +15,7 @@ interface ApiAuthState {
 const initialState: ApiAuthState = {
   user: null,
   token: null,
+  role: null,
   isLoading: false,
   error: null,
   registrationMessage: null,
@@ -57,6 +59,7 @@ const authSlice = createSlice({
         state.registrationMessage = action.payload.message;
         state.user = action.payload.user;
         state.token = action.payload.token;
+        state.role = action.payload.user.role;
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.isLoading = false;
@@ -71,10 +74,25 @@ const authSlice = createSlice({
         state.isLoading = false;
         state.user = action.payload.user;
         state.token = action.payload.token;
+        state.role = action.payload.user.role;
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload ?? action.error.message ?? "Login failed";
+      })
+      .addCase(loginGuest.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(loginGuest.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.token = action.payload.token;
+        state.role = action.payload.role;
+      })
+      .addCase(loginGuest.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error =
+          action.payload ?? action.error.message ?? "Guest login failed";
       })
       .addCase(logoutCurrentUser.fulfilled, () => initialState);
   },

@@ -1,13 +1,33 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import {
   AuthUser,
+  AuthSession,
+  getStoredAuthSession,
   loginAccount,
+  loginAsGuest,
   LoginRequest,
   registerAccount,
   RegisterRequest,
   sendRegistrationOtp,
   SendOtpRequest,
 } from "./authServices";
+
+export const loginGuest = createAsyncThunk<
+  AuthSession,
+  void,
+  { rejectValue: string }
+>("apiAuth/loginGuest", async (_, { rejectWithValue }) => {
+  try {
+    const storedSession = await getStoredAuthSession();
+    return storedSession && storedSession.role !== "GUEST"
+      ? storedSession
+      : await loginAsGuest();
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error ? error.message : "Unable to start guest session",
+    );
+  }
+});
 
 export const sendOtp = createAsyncThunk<
   { message: string },

@@ -2,7 +2,13 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
 export type AccountRole = "CUSTOMER" | "WORKER";
+export type SessionRole = AccountRole | "GUEST";
 export type PreferredLanguage = "EN" | "SI";
+
+export interface AuthSession {
+  token: string;
+  role: string;
+}
 
 export interface AuthUser {
   id: string;
@@ -52,10 +58,17 @@ interface RegisterData {
   user: AuthUser;
 }
 
+interface GuestData {
+  token: string;
+  role: string;
+  expiresIn: string;
+}
+
 const BASE_URL = (
   process.env.EXPO_PUBLIC_API_URL || "https://api.yourdomain.com"
 ).replace(/\/$/, "");
 const AUTH_TOKEN_KEY = "apeweda-auth-token";
+const AUTH_SESSION_KEY = "apeweda-auth-session";
 
 async function post<T>(path: string, body: object): Promise<ApiResponse<T>> {
   const response = await fetch(`${BASE_URL}${path}`, {
@@ -72,9 +85,9 @@ async function post<T>(path: string, body: object): Promise<ApiResponse<T>> {
   return result;
 }
 
-async function persistAuthToken(token: string): Promise<void> {
+async function persistAuthSession(session: AuthSession): Promise<void> {
   if (Platform.OS !== "web") {
-    await SecureStore.setItemAsync(AUTH_TOKEN_KEY, token, {
+    await SecureStore.setItemAsync(AUTH_SESSION_KEY, JSON.stringify(session), {
       keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     });
   }
@@ -91,24 +104,72 @@ export async function registerAccount(
   request: RegisterRequest,
 ): Promise<LoginData & { message: string }> {
   const result = await post<RegisterData>("/api/auth/register", request);
-  await persistAuthToken(result.data.token);
+  await persistAuthSession({
+    token: result.data.token,
+    role: result.data.user.role,
+  });
   return { message: result.message, ...result.data };
 }
 
 export async function loginAccount(request: LoginRequest): Promise<LoginData> {
   const result = await post<LoginData>("/api/auth/login", request);
-  await persistAuthToken(result.data.token);
+  await persistAuthSession({
+    token: result.data.token,
+    role: result.data.user.role,
+  });
   return result.data;
 }
 
+export async function loginAsGuest(): Promise<AuthSession> {
+  const response = await fetch(`${BASE_URL}/api/auth/guest`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+  const result = (await response.json()) as {
+    data?: GuestData;
+    message?: string;
+  };
+
+  if (!response.ok || !result.data?.token || !result.data.role) {
+    throw new Error(result.message || "Unable to start a guest session");
+  }
+
+  const session = {
+    token: result.data.token,
+    role: result.data.role,
+  };
+  await persistAuthSession(session);
+  return session;
+}
+
+export async function getStoredAuthSession(): Promise<AuthSession | null> {
+  if (Platform.OS === "web") {
+    return null;
+  }
+
+  const storedSession = await SecureStore.getItemAsync(AUTH_SESSION_KEY);
+  if (storedSession) {
+    try {
+      const session = JSON.parse(storedSession) as Partial<AuthSession>;
+      if (typeof session.token === "string" && typeof session.role === "string") {
+        return { token: session.token, role: session.role };
+      }
+    } catch {
+      await SecureStore.deleteItemAsync(AUTH_SESSION_KEY);
+    }
+  }
+
+  const legacyToken = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+  return legacyToken ? { token: legacyToken, role: "" } : null;
+}
+
 export async function getStoredAuthToken(): Promise<string | null> {
-  return Platform.OS === "web"
-    ? null
-    : SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+  return (await getStoredAuthSession())?.token ?? null;
 }
 
 export async function removeStoredAuthToken(): Promise<void> {
   if (Platform.OS !== "web") {
+    await SecureStore.deleteItemAsync(AUTH_SESSION_KEY);
     await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
   }
 }

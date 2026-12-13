@@ -305,25 +305,17 @@ export default function TabsLayout() {
     }
   }, [conversations, currentConversation?.id]);
 
-  const [tabName, homeSection, homeItem] = pathname
-    .split("/")
-    .filter(Boolean);
+  const [tabName, homeSection] = pathname.split("/").filter(Boolean);
   const requiresAuth =
     ["bookings", "chat", "profile"].includes(tabName) ||
     (tabName === "home" &&
-      ([
+      [
         "create-job",
         "my-jobs",
         "booking-request",
         "worker-job-requests",
         "worker-requests",
-      ].includes(homeSection) ||
-        (homeSection === "workers" &&
-          homeItem !== undefined &&
-          !["workers", "allWorkers"].includes(homeItem)) ||
-        (homeSection === "jobs" &&
-          homeItem !== undefined &&
-          !["jobs", "allJobs"].includes(homeItem))));
+      ].includes(homeSection));
 
   if (!isAuthenticated && requiresAuth) {
     return <Redirect href="/(auth)/login" />;

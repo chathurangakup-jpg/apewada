@@ -150,9 +150,13 @@ const BASE_URL = (
   process.env.EXPO_PUBLIC_API_URL || "https://api.yourdomain.com"
 ).replace(/\/+$/, "");
 
-export async function getHomeData(): Promise<HomeData> {
+export async function getHomeData(token: string): Promise<HomeData> {
   const response = await fetch(`${BASE_URL}/api/user/getData`, {
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
   });
   const result = (await response.json()) as HomeDataResponse;
   console.log("Home data response:", JSON.stringify(result));

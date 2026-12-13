@@ -19,7 +19,12 @@ import {
   View,
 } from "react-native";
 import { Button, Chip } from "react-native-paper";
-import { selectApiAuthUser } from "../../../store/auth/authSelector";
+import {
+  selectApiAuthRole,
+  selectApiAuthToken,
+  selectApiAuthUser,
+} from "../../../store/auth/authSelector";
+import { loginGuest } from "../../../store/auth/authThunk";
 import { selectCustomerPostedJobs } from "../../../store/customer/customerSelector";
 import { selectHomeState } from "../../../store/home/homeSelector";
 import { HomeCategory, HomeWorker } from "../../../store/home/homeServices";
@@ -48,6 +53,8 @@ export default function PublicHomeScreen() {
   const { categories, topRatedWorkers, recentJobs, isLoading, error } =
     useAppSelector(selectHomeState);
   const apiAuthUser = useAppSelector(selectApiAuthUser);
+  const apiAuthToken = useAppSelector(selectApiAuthToken);
+  const apiAuthRole = useAppSelector(selectApiAuthRole);
   const profileUser = useAppSelector(selectCurrentUser);
   const customerPostedJobs = useAppSelector(selectCustomerPostedJobs);
   const isAuthenticated = Boolean(apiAuthUser || profileUser);
@@ -75,8 +82,21 @@ export default function PublicHomeScreen() {
   useEffect(() => {
     let isActive = true;
 
-    dispatch(fetchHomeData());
     const loadCurrentProfile = async () => {
+      let sessionRole = apiAuthRole;
+      if (!apiAuthToken && !profileUser) {
+        try {
+          const session = await dispatch(loginGuest()).unwrap();
+          sessionRole = session.role;
+        } catch {
+          await dispatch(fetchHomeData());
+          return;
+        }
+      }
+
+      await dispatch(fetchHomeData());
+      if (sessionRole === "GUEST") return;
+
       const result = await dispatch(fetchCurrentProfile());
       if (!isActive || !fetchCurrentProfile.fulfilled.match(result)) return;
 

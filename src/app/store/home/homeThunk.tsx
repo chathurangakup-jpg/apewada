@@ -1,4 +1,5 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
+import { loginAsGuest } from "../auth/authServices";
 import { getSavedSessionToken } from "../profile/profileServices";
 import {
   getAllJobs,
@@ -30,19 +31,30 @@ async function requireToken(getState: () => unknown): Promise<string> {
   return token;
 }
 
+async function requirePublicDetailToken(
+  getState: () => unknown,
+): Promise<string> {
+  const token = getTokenFromState(getState()) ?? (await getSavedSessionToken());
+  return token ?? (await loginAsGuest()).token;
+}
+
 export const fetchHomeData = createAsyncThunk<
   HomeData,
   void,
   { rejectValue: string }
->("user/getData", async (_, { rejectWithValue }) => {
-  try {
-    return await getHomeData();
-  } catch (error) {
-    return rejectWithValue(
-      error instanceof Error ? error.message : "Unable to load home data",
-    );
-  }
-});
+>(
+  "user/getData",
+  async (_, { getState, rejectWithValue }) => {
+    try {
+      const token = await requireToken(getState);
+      return await getHomeData(token);
+    } catch (error) {
+      return rejectWithValue(
+        error instanceof Error ? error.message : "Unable to load home data",
+      );
+    }
+  },
+);
 
 export const fetchAllWorkers = createAsyncThunk<
   HomeWorker[],
@@ -80,7 +92,7 @@ export const fetchWorkerById = createAsyncThunk<
   { rejectValue: string }
 >("home/fetchWorkerById", async (workerId, { getState, rejectWithValue }) => {
   try {
-    const token = await requireToken(getState);
+    const token = await requirePublicDetailToken(getState);
     const worker = await getWorkerById(token, workerId);
     return { id: workerId, worker };
   } catch (error) {
@@ -96,7 +108,7 @@ export const fetchJobById = createAsyncThunk<
   { rejectValue: string }
 >("home/fetchJobById", async (jobId, { getState, rejectWithValue }) => {
   try {
-    const token = await requireToken(getState);
+    const token = await requirePublicDetailToken(getState);
     const job = await getJobById(token, jobId);
     return { id: jobId, job };
   } catch (error) {
