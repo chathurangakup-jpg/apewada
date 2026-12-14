@@ -1,7 +1,13 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { logoutCurrentUser } from "../profile/profileThunk";
 import { AuthUser } from "./authServices";
-import { loginGuest, loginUser, registerUser, sendOtp } from "./authThunk";
+import {
+  loginGuest,
+  loginUser,
+  registerUser,
+  sendOtp,
+  switchRole,
+} from "./authThunk";
 
 interface ApiAuthState {
   user: AuthUser | null;
@@ -93,6 +99,23 @@ const authSlice = createSlice({
         state.isLoading = false;
         state.error =
           action.payload ?? action.error.message ?? "Guest login failed";
+      })
+      .addCase(switchRole.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(switchRole.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.token = action.payload.token;
+        state.role = action.payload.role;
+        if (state.user) {
+          state.user.role = action.payload.role;
+        }
+      })
+      .addCase(switchRole.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error =
+          action.payload ?? action.error.message ?? "Unable to switch role";
       })
       .addCase(logoutCurrentUser.fulfilled, () => initialState);
   },

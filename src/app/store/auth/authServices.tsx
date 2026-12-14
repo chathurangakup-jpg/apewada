@@ -37,6 +37,10 @@ export interface LoginRequest {
   phone: string;
 }
 
+export interface SwitchRoleRequest {
+  targetRole: AccountRole;
+}
+
 export interface SendOtpRequest {
   phone: string;
   purpose: "REGISTER";
@@ -64,6 +68,11 @@ interface GuestData {
   expiresIn: string;
 }
 
+interface SwitchRoleData {
+  token: string;
+  role?: AccountRole;
+}
+
 const BASE_URL = (
   process.env.EXPO_PUBLIC_API_URL || "https://api.yourdomain.com"
 ).replace(/\/$/, "");
@@ -74,6 +83,28 @@ async function post<T>(path: string, body: object): Promise<ApiResponse<T>> {
   const response = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  const result = (await response.json()) as ApiResponse<T>;
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "The request could not be completed");
+  }
+
+  return result;
+}
+
+async function patch<T>(
+  path: string,
+  token: string,
+  body: object,
+): Promise<ApiResponse<T>> {
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify(body),
   });
 
@@ -138,6 +169,24 @@ export async function loginAsGuest(): Promise<AuthSession> {
     token: result.data.token,
     role: result.data.role,
   };
+  await persistAuthSession(session);
+  return session;
+}
+
+export async function switchAccountRole(
+  token: string,
+  request: SwitchRoleRequest,
+): Promise<AuthSession> {
+  const result = await patch<SwitchRoleData>(
+    "/api/user/me/switch-role",
+    token,
+    request,
+  );
+  const session: AuthSession = {
+    token: result.data.token,
+    role: result.data.role ?? request.targetRole,
+  };
+
   await persistAuthSession(session);
   return session;
 }

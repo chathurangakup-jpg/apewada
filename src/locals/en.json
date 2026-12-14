@@ -165,7 +165,16 @@
     "completeEducationPortfolio": "Complete institution, qualification, and project title fields. Dates must use YYYY-MM-DD.",
     "invalidDateRange": "The start date must be on or before the end date.",
     "settings": "Settings",
-    "edit": "Edit Profile"
+    "switchLanguage": "Switch Language",
+    "edit": "Edit Profile",
+    "switchRole": "Switch role",
+    "switchRoleConfirm": "Switch to {{role}} mode?",
+    "switchTo": "Switch to {{role}}",
+    "switch": "Switch",
+    "switching": "Switching...",
+    "switchRoleFailed": "Unable to switch role",
+    "worker": "Worker",
+    "customer": "Customer"
   },
   "tabs": {
     "home": "Home",

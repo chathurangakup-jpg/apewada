@@ -10,6 +10,9 @@ import {
   RegisterRequest,
   sendRegistrationOtp,
   SendOtpRequest,
+  AccountRole,
+  getStoredAuthToken,
+  switchAccountRole,
 } from "./authServices";
 
 export const loginGuest = createAsyncThunk<
@@ -67,6 +70,26 @@ export const loginUser = createAsyncThunk<
   } catch (error) {
     return rejectWithValue(
       error instanceof Error ? error.message : "Login failed",
+    );
+  }
+});
+
+export const switchRole = createAsyncThunk<
+  AuthSession,
+  AccountRole,
+  { rejectValue: string }
+>("apiAuth/switchRole", async (targetRole, { getState, rejectWithValue }) => {
+  try {
+    const state = getState() as { apiAuth?: { token?: string | null } };
+    const token = state.apiAuth?.token ?? (await getStoredAuthToken());
+    if (!token) {
+      throw new Error("Your session has expired. Please log in again.");
+    }
+
+    return await switchAccountRole(token, { targetRole });
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error ? error.message : "Unable to switch role",
     );
   }
 });

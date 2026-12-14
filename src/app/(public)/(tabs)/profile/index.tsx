@@ -24,6 +24,7 @@ import {
 import { Button, Card, Chip, Divider } from "react-native-paper";
 import i18n from "../../../../i18n";
 import { selectApiAuthUser } from "../../../store/auth/authSelector";
+import { switchRole } from "../../../store/auth/authThunk";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import {
   selectCurrentCustomerProfile,
@@ -160,6 +161,7 @@ export default function ProfileScreen() {
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [currentLang, setCurrentLang] = useState(i18n.language || "en");
   const [workerRatingsVisible, setWorkerRatingsVisible] = useState(false);
+  const [isSwitchingRole, setIsSwitchingRole] = useState(false);
   const [editData, setEditData] = useState<ProfileEditData>({
     address: "",
     district: "",
@@ -218,6 +220,41 @@ export default function ProfileScreen() {
         },
       ],
       { cancelable: true },
+    );
+  };
+
+  const handleSwitchRole = () => {
+    const targetRole = isWorker ? "CUSTOMER" : "WORKER";
+    const targetLabel =
+      targetRole === "WORKER" ? t("profile.worker") : t("profile.customer");
+
+    Alert.alert(
+      t("profile.switchRole"),
+      t("profile.switchRoleConfirm", { role: targetLabel }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("profile.switch"),
+          onPress: async () => {
+            setIsSwitchingRole(true);
+            try {
+              await dispatch(switchRole(targetRole)).unwrap();
+              await dispatch(fetchCurrentProfile()).unwrap();
+            } catch (error) {
+              Alert.alert(
+                t("profile.error"),
+                typeof error === "string"
+                  ? error
+                  : error instanceof Error
+                    ? error.message
+                    : t("profile.switchRoleFailed"),
+              );
+            } finally {
+              setIsSwitchingRole(false);
+            }
+          },
+        },
+      ],
     );
   };
 
@@ -940,6 +977,25 @@ export default function ProfileScreen() {
       {isCustomer && renderCustomerProfile()}
       {isWorker && renderWorkerProfile()}
 
+      <View style={styles.roleSwitchContainer}>
+        <TouchableOpacity
+          style={styles.roleSwitchButton}
+          onPress={handleSwitchRole}
+          disabled={isSwitchingRole}
+        >
+          <Ionicons name="swap-horizontal-outline" size={20} color="#FF6B35" />
+          <Text style={styles.roleSwitchText}>
+            {isSwitchingRole
+              ? t("profile.switching")
+              : t("profile.switchTo", {
+                  role: isWorker
+                    ? t("profile.customer")
+                    : t("profile.worker"),
+                })}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Actions */}
       <View style={styles.actionsContainer}>
         <TouchableOpacity
@@ -953,8 +1009,10 @@ export default function ProfileScreen() {
           style={styles.actionButton}
           onPress={openLanguageModal}
         >
-          <Ionicons name="settings-outline" size={20} color="#FF6B35" />
-          <Text style={styles.actionButtonText}>{t("profile.settings")}</Text>
+          <Ionicons name="language-outline" size={20} color="#FF6B35" />
+          <Text style={styles.actionButtonText}>
+            {t("profile.switchLanguage")}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.actionButton, styles.logoutButton]}
@@ -1608,6 +1666,26 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 30,
     gap: 8,
+  },
+  roleSwitchContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 4,
+  },
+  roleSwitchButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFF5F0",
+    borderWidth: 1,
+    borderColor: "#FF6B35",
+    padding: 14,
+    borderRadius: 12,
+    gap: 10,
+  },
+  roleSwitchText: {
+    color: "#FF6B35",
+    fontSize: 16,
+    fontWeight: "600",
   },
   actionButton: {
     flexDirection: "row",
